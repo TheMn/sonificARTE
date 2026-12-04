@@ -24,11 +24,11 @@ Install in td/sonificarte.toe:
                return
 
 In the room (Textport):
-    mod('script1_callbacks').capture_background()       # everyone out of view
-    mod('script1_callbacks').record_point(1, -2, 1)     # one person on marker M1, then M2..M4
-    mod('script1_callbacks').record_point(2, 2, 1)
-    mod('script1_callbacks').record_point(3, 2, 3)
-    mod('script1_callbacks').record_point(4, -2, 3)
+    op('/project1/script1_callbacks').module.capture_background()       # everyone out of view
+    op('/project1/script1_callbacks').module.record_point(1, -2, 1)     # one person on marker M1, then M2..M4
+    op('/project1/script1_callbacks').module.record_point(2, 2, 1)
+    op('/project1/script1_callbacks').module.record_point(3, 2, 3)
+    op('/project1/script1_callbacks').module.record_point(4, -2, 3)
 The calibration is saved in zones_config.json (shared with zone_tracker.py) and the empty
 floor in background_floor.npy, so both survive a restart.
 

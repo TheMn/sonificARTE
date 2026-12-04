@@ -240,7 +240,7 @@ ls /Applications | grep -i touch
   - SOP and MAT: 3D, not used here.
 - **Click an operator** to see its **parameters** in the panel on the right.
 - **Tab** opens the menu for adding a new operator.
-- **The Textport** is TouchDesigner's Python console, where errors and `print()` output appear: menu **Dialogs → Textport and DATs**.
+- **The Textport** is TouchDesigner's Python console, where errors and `print()` output appear: menu **Dialogs → Textport and DATs**. It runs outside the network, so give operators their full path: `op('/project1/script1')`, not `op('script1')`.
 - **Errors:** a node with a problem shows a red or yellow marker. Click it, or look in the Textport.
 - **Referencing a value:** a parameter can be an expression, e.g. `op('lag1')['vol1']`, which reads channel `vol1` from the CHOP called `lag1`. This is how the tracking drives the volumes.
 - **The timeline** at the bottom must be **playing (▶)**, or nothing updates.
@@ -289,7 +289,7 @@ Either way, `res1` must show the camera picture: the tracker reads `res1`.
 6. Click `script1`. In its parameters, on the **Script** page, press **Setup Parameters**. A new **sonificARTE** page appears with buttons: *Capture empty floor*, *Save camera frame*, *Reset lanes*.
 7. Check that it runs. In the Textport tab:
    ```python
-   print([(c.name, round(c.eval(), 2)) for c in op('script1').chans()])
+   print([(c.name, round(c.eval(), 2)) for c in op('/project1/script1').chans()])
    ```
    You should see `vol1` … `vol4`, `victory`, `count`, `p1lane` …, `changed`, `calibrated` and `background`. `calibrated` and `background` are 0 until part 6.
 
@@ -341,7 +341,7 @@ gh pr create --fill
 
 **Later, when Gaz sends their newest `.toe` and the WAVs:** compare their `script1_callbacks` with `floor_tracker.py` before replacing anything. Export it first with this Textport line, then ask Claude to compare:
 ```python
-op('script1_callbacks').save(project.folder + '/scripts/from_toe/script1_callbacks.py')
+op('/project1/script1_callbacks').save(project.folder + '/scripts/from_toe/script1_callbacks.py')
 ```
 
 ## 6. Setting up in the room
@@ -393,7 +393,7 @@ All tape and markers must be **inside the camera picture**. Check `ndiin1` or th
 Everyone leaves the camera picture, then press **Capture empty floor** on `script1`'s sonificARTE page, or type in the Textport:
 
 ```python
-mod('script1_callbacks').capture_background()
+op('/project1/script1_callbacks').module.capture_background()
 ```
 
 It's saved in `td/background_floor.npy` (not in git), so it survives a restart. Capture again whenever the camera, the light or anything on the floor has moved.
@@ -403,16 +403,16 @@ It's saved in `td/background_floor.npy` (not in git), so it survives a restart. 
 One person stands on each cross in turn, **facing the screen, with the tips of their shoes on the centre of the cross**. Everyone else stays out of the picture. For each marker, type the matching line in the Textport:
 
 ```python
-mod('script1_callbacks').record_point(1, -2, 1)
+op('/project1/script1_callbacks').module.record_point(1, -2, 1)
 ```
 ```python
-mod('script1_callbacks').record_point(2, 2, 1)
+op('/project1/script1_callbacks').module.record_point(2, 2, 1)
 ```
 ```python
-mod('script1_callbacks').record_point(3, 2, 3)
+op('/project1/script1_callbacks').module.record_point(3, 2, 3)
 ```
 ```python
-mod('script1_callbacks').record_point(4, -2, 3)
+op('/project1/script1_callbacks').module.record_point(4, -2, 3)
 ```
 
 Each line prints where it found the person. After the 4th it prints `All markers recorded, zones are live.` The yellow fan in the debug view should now lie on top of the tape. If it doesn't, check that the person stood on the right cross, then record that marker again.

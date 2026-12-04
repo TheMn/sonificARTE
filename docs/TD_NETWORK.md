@@ -25,13 +25,13 @@ Earlier versions in the chat (v1 colour markers with `script_camera`, v2 `area_c
 
 ## How v4 tracks people
 
-- **Empty floor first.** `mod('script1_callbacks').capture_background()` stores the empty floor. Every frame is compared with it, and pixels that changed mean someone is there.
+- **Empty floor first.** `op('/project1/script1_callbacks').module.capture_background()` stores the empty floor. Every frame is compared with it, and pixels that changed mean someone is there.
 - **The lane is the person.** The fan has 4 lanes. Whoever stands in lane *i* plays `person{i}`, so nobody needs a marker or an identity. The foot position is the lowest changed point in the lane.
 - **The ring sets the volume:** inner ring 100 %, middle 60 %, outer 30 %.
 - **VICTORY:** all 4 lanes have someone in the **inner** ring.
 - **Calibration.** One person stands on each floor marker in turn, with everyone else out of view, and the script records each point. Example for M1–M4:
   ```python
-  mod('script1_callbacks').record_point(1, -2, 1)
+  op('/project1/script1_callbacks').module.record_point(1, -2, 1)
   ```
   Then `record_point(2, 2, 1)`, `record_point(3, 2, 3)` and `record_point(4, -2, 3)`.
 - **Tuning:**
