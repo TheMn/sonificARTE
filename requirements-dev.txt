@@ -1,0 +1,3 @@
+# For running the tests and the calibration tool on a normal computer (not inside TouchDesigner).
+numpy
+opencv-python
