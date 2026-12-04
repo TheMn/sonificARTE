@@ -4,7 +4,7 @@ sonificARTE - floor calibration tool (runs on Amir's laptop, not in TouchDesigne
 Input : calibration_frame.png  (saved by Gaz with the "Save calibration frame" button)
 Output: zones_config.json      (Gaz puts it next to the .toe; TD reloads it automatically)
 
-The floor markers' real positions (metres) are read from the config file's
+The floor markers' real positions (floor units) are read from the config file's
 "calibration.floor_points_m". Measure them with a tape measure; see docs/WORKFLOW.md.
 
 Interactive (needs `pip install opencv-python numpy`):
@@ -87,7 +87,7 @@ def main():
     if err:
         print('note:', err, '- using defaults')
     if len(cfg['calibration']['floor_points_m']) < 4:
-        sys.exit('config needs at least 4 calibration.floor_points_m (measured marker positions in metres)')
+        sys.exit('config needs at least 4 calibration.floor_points_m (measured marker positions in floor units)')
     out_path = args.out or args.config
 
     if args.points:

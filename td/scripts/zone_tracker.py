@@ -6,7 +6,7 @@ Owner: Amir (software). Used by: Gaz (TouchDesigner).
 
 What it does, every frame:
     camera image -> MediaPipe Pose -> each person's FEET position in the image
-    -> real floor position in metres (using the 4 taped calibration markers)
+    -> real floor position in floor units (using the 4 taped calibration markers)
     -> which of the 4 sectors (zones) and which distance ring they stand in
     -> writes the results into a Table DAT called `zone_data`
     -> outputs the camera image with the floor zones and people drawn on top.
@@ -35,11 +35,13 @@ Output contract (`zone_data` table, name | value), i = 1..4:
     complete_fade   0..1  ramps up while complete, down when not: use it to fade pale -> vivid painting
     calibrated      0/1   zones_config.json was loaded and has valid calibration points
 
-Floor coordinates (metres), used in zones_config.json:
-    origin = the apex point on the floor (the "spider" in the sketch, in front of the painting)
-    +x     = to the RIGHT of a visitor who faces the painting
-    +y     = away from the painting, into the room
-Sector 1 is the visitor's far left, sector 4 the far right.
+Floor coordinates, used in zones_config.json:
+    units  = any unit, used consistently (the current layout uses floor tiles:
+             1 unit = the distance between neighbouring white diamonds)
+    origin = the apex point C on the floor, in front of the screen
+    +x     = to the right as seen from the screen/camera (the visitor's LEFT)
+    +y     = away from the screen, into the room
+Sector 1 is on the left as seen from the screen (the camera image's left), sector 4 on the right.
 
 Everything that needs tuning lives in zones_config.json, which this script reloads
 automatically when the file changes. Amir edits it; Gaz never has to touch this code.
@@ -71,7 +73,7 @@ DEFAULT_CONFIG = {
     "calibration": {
         # 4+ points in the camera image, normalised 0..1, origin top-left
         "image_points": [],
-        # the same points measured on the floor, in metres (see coordinate system above)
+        # the same points measured on the floor, in floor units (see coordinate system above)
         "floor_points_m": [],
     },
     "zones": {
@@ -142,7 +144,7 @@ def load_config(path):
 
 
 class FloorMap:
-    """Maps normalised camera-image points to floor metres and back (a homography)."""
+    """Maps normalised camera-image points to floor units and back (a homography)."""
 
     def __init__(self, image_points, floor_points):
         self.ok = False
@@ -190,7 +192,7 @@ class FloorMap:
 def classify(zones_cfg, x, y):
     """Floor point (m) -> (sector index 0..n-1 or None, ring index 0..m-1 or None, distance m, angle deg)."""
     dist = math.hypot(x, y)
-    angle = math.degrees(math.atan2(x, y))      # 0 = straight out, negative = visitor's left
+    angle = math.degrees(math.atan2(x, y))      # 0 = straight out, negative = left as seen from the screen
     edges = zones_cfg['sector_edges_deg']
     rings = zones_cfg['ring_edges_m']
     sector = None

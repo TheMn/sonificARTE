@@ -27,8 +27,8 @@ def camera_project(x, y, z=0.0):
     # camera axes: right = +x, forward = (0, cos, -sin), down = (0, -sin, -cos)
     forward = np.array([0.0, math.cos(tilt), -math.sin(tilt)])
     down = np.array([0.0, -math.sin(tilt), -math.cos(tilt)])
-    # the camera faces the visitors, so the visitor's right (+x) is the image's LEFT
-    right_img = np.array([-1.0, 0.0, 0.0])
+    # +x is the camera's right, so it is also the image's right
+    right_img = np.array([1.0, 0.0, 0.0])
     zc = p @ forward
     u = (f * (p @ right_img) / zc + W / 2) / W
     v = (f * (p @ down) / zc + H / 2) / H
@@ -72,7 +72,7 @@ class GeometryTests(unittest.TestCase):
             self.assertAlmostEqual(bu, u, places=6)
             self.assertAlmostEqual(bv, v, places=6)
 
-    def test_sectors_left_to_right_for_visitor(self):
+    def test_sectors_left_to_right_from_screen(self):
         z = self.cfg['zones']
         self.assertEqual(zt.classify(z, -1.5, 1.0)[0], 0)      # far left (-56 deg)
         self.assertEqual(zt.classify(z, -0.4, 1.5)[0], 1)

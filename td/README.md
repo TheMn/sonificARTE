@@ -5,7 +5,7 @@ Open `sonificarte.toe` from this folder. TouchDesigner's `project.folder` is thi
 | File | Owner | What |
 |---|---|---|
 | `sonificarte.toe` | Gaz | The TouchDesigner project. It is binary, so only Gaz edits it. |
-| `scripts/zone_tracker.py` | Amir | Script TOP callbacks: tracking and floor zones, writes the `zone_data` table |
+| `scripts/zone_tracker.py` | Amir | The repo's MediaPipe tracker (Script TOP), writes the `zone_data` table. Gaz's own tracker is still inside the `.toe` (see [docs/TD_NETWORK.md](../docs/TD_NETWORK.md)). |
 | `zones_config.json` | Amir | Calibration and zone sizes. TouchDesigner reloads it within a second of a change. |
 | `pose_landmarker_lite.task` | | MediaPipe pose model (lite) |
 | `audio/` | Daria | The composed music (below) |
@@ -23,13 +23,14 @@ Composed by Daria. All files are MP3, 320 kbps, 48 kHz, stereo.
 | `sonificarte_person4.mp3` | someone stands in sector 4 | `zone4_vol` | 4:36 |
 | `sonificarte_victory_all.mp3` | the circle is complete (all 4 sectors) | `complete_fade` | 4:35 |
 
-Sector 1 is the visitor's far left and sector 4 the far right, for someone facing the painting.
+Sector (lane) 1 is on the left as seen from the screen, which is the visitor's right.
 
-**Suggested TouchDesigner wiring:**
-- One looping **Audio File In CHOP** per file. All five play all the time, and only their volumes change, so the layers stay in time with each other.
-- Each layer's volume = `zone{i}_vol × (1 − complete_fade)`.
-- The victory track's volume = `complete_fade`. When the circle completes, the four layers cross-fade into the full composition over about 3 s, while the painting turns vivid.
-- Mix everything and send it to the **Audio Device Out CHOP** (2 speakers, stereo).
+**How Gaz's network plays them** (details in [docs/TD_NETWORK.md](../docs/TD_NETWORK.md)):
+- One **Audio File In CHOP** per file (`audiofilein1..5`): Play On, Play Mode Sequential, Repeat On (= loop), Fade In/Out On. All five play all the time, and only their volumes change.
+- *Volume* is an expression: `op('lag1')['vol1']` … `op('lag1')['vol4']`, and `op('lag1')['victory']` for the victory track.
+- `math1` (Combine CHOPs = Add, Multiply = 0.5) → `audiodevout1`.
+- If the tracks drift apart, select all five and pulse *Cue* together.
+- Gaz uses loudness-matched WAV copies (`person1.wav` … `victory_all.wav`) made by their Claude. Add them here through Git LFS, and set each *File* to a path relative to this folder, e.g. `audio/person1.wav`.
 
 The victory file is a separate track, not a mix of the four layers. Playing all four layers at full volume does not reproduce it.
 
