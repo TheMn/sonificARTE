@@ -1,0 +1,1156 @@
+I have this sounds for my project and I have to insert this sounds to tounchdesigner and play it in different volumes depending on the person who plays it in specific area and you have to help me to do things with operators
+
+I'll check the audio files first, then lay out the TouchDesigner network.
+
+Ran 3 commands, shared files, read memory
+
+I made two files for you: matched-loudness versions of your sounds (sonificarte_normalized.zip) and the volume logic for TouchDesigner (area_volumes_script_chop.py).
+
+Why I changed the sounds: Person 2 was much louder than the others (and the original MP3 already clips a little). Person 3 was very quiet. I set all 5 to the same loudness, so the same volume setting now sounds the same for every person. Use the WAV files in TouchDesigner. Fixing the loudness can't undo the clipping in Person 2.
+
+How it works
+
+All 5 tracks are the same length, so they play at the same time, looping and in sync. Each person only changes the volume of their own track:
+
+Person outside the area: their track is silent.
+Person inside the area: their track gets louder the closer they are to the centre.
+All 4 inside the area: the VICTORY track fades in.
+The network
+
+1. Positions (CHOP)
+
+For testing, use a Constant CHOP named positions with 8 channels: p1x p1y p2x p2y p3x p3y p4x p4y, with values from 0 to 1. Move the sliders to "walk" people in and out of the area.
+Later, replace it with your real tracking. Just rename the channels to the same names with a Rename CHOP or Select CHOP.
+
+2. Volume logic
+
+Script CHOP (script1), with positions wired into its input.
+Open its callbacks DAT and paste in the contents of area_volumes_script_chop.py.
+It outputs vol1 vol2 vol3 vol4 victory count.
+At the top of the script you can change:
+AREA: the size and position of your area
+PERSON_GAIN: a different volume for each person
+USE_DISTANCE: volume by distance to the centre, or full volume anywhere inside
+VICTORY_REPLACES_SINGLES: whether the single tracks fade out when victory plays
+
+3. Smoothing
+
+Lag CHOP (lag1) after script1. Set Lag to 0.5 for both up and down.
+This gives smooth fades instead of sudden jumps and clicks.
+
+4. Audio: 5× Audio File In CHOP
+
+Make audiofilein1 to audiofilein5, one per WAV file.
+Set Play Mode to Sequential and Repeat to Loop.
+On the Volume parameter of each one, switch to Python expression mode and type:
+Operator	File	Volume expression
+audiofilein1	person1.wav	op('lag1')['vol1']
+audiofilein2	person2.wav	op('lag1')['vol2']
+audiofilein3	person3.wav	op('lag1')['vol3']
+audiofilein4	person4.wav	op('lag1')['vol4']
+audiofilein5	victory_all.wav	op('lag1')['victory']
+
+5. Mix and output
+
+Wire all 5 into one Math CHOP. On the OP page, set Combine CHOPs to Add. On the Mult-Add page, set Multiply to about 0.5 so the sum doesn't clip.
+Then add Audio Device Out CHOP.
+
+Final chain:
+
+positions → script1 → lag1  (drives the Volume parameters)
+audiofilein1..5 → math1 (Add, ×0.5) → audiodevout1
+Tips
+Keeping tracks in sync: start all 5 at the same moment. Select them all, then pulse Cue or toggle Play together. If they drift after many loops, pulse Cue on all of them again.
+Testing without people: a Mouse In CHOP can stand in for one person. Rename its tx ty channels to p1x p1y.
+When tracking loses someone: the script also reads an optional p1present (to p4present) channel. If it is 0, that person's track goes silent.
+
+How are you detecting the people: Kinect, a webcam with MediaPipe, or something else? Tell me and I'll show you how to turn its output into the p1x p1y… channels.
+
+just videocamera
+
+With just a camera, the hard part is knowing which person is which. The camera sees people, not names. The simplest reliable fix is to give each person a coloured marker, such as a coloured bib, hat or armband (red, green, blue, yellow). TouchDesigner then follows the four colours, and the colour is the person. I'll write that tracking script and test it here.
+
+Created a file, ran a command, shared files
+
+I wrote the camera tracker as a script, camera_colour_tracker_script_chop.py. I tested it here on a made-up image: it found the red, green and blue markers in the right places and ignored a skin-coloured patch. It hasn't been tried with a real camera yet, so expect to adjust the colour settings a little with your own camera and lights.
+
+New operators (they go before script1)
+
+1. Video Device In TOP (videodevin1)
+
+Choose your webcam in the Device parameter.
+
+2. Resolution TOP (res1)
+
+Wire it after videodevin1.
+Set Output Resolution to Custom and the size to 160 × 90.
+A small image keeps the tracking fast, and 160 × 90 is enough to follow coloured markers.
+
+3. Script CHOP (script_camera)
+
+Paste the tracker file into its callbacks DAT, which will be called script_camera_callbacks.
+It outputs p1x p1y p1present … p4x p4y p4present. These are the same names the volume script expects.
+
+4. Execute DAT
+
+The camera script needs to run on every frame. Turn Frame Start on and put this in the callback:
+python
+def onFrameStart(frame):
+    op('script_camera').cook(force=True)
+    return
+
+5. Connect it to the rest
+
+Wire script_camera into the input of script1, in place of the test Constant CHOP.
+
+Full chain:
+
+videodevin1 → res1 → script_camera → script1 → lag1 → (Volume of audiofilein1..5)
+Setting it up in the room
+Camera position: mount the camera high, looking down at the floor if you can. Then the "area" is simply a rectangle in the image.
+If the camera faces the people from the front instead, only left/right works. In the volume script, set ymin: 0, ymax: 1 so the area only checks left/right.
+Remember: y = 0 is the bottom of the image in TouchDesigner.
+Calibrating each colour:
+One person holds their marker in the centre of the camera view.
+Open the Textport (Alt+T) and run:
+python
+mod('script_camera_callbacks').calibrate()
+It prints the colour's hue. Put that number into COLOURS in the script.
+Repeat for all 4 people.
+If the tracking picks up wrong things:
+If clothes or furniture in the room set it off, raise MIN_SAT or make tol smaller.
+If it loses a marker, lower MIN_SIZE or use a bigger marker.
+Watch the p1size… channels in the CHOP viewer while you adjust these.
+Choosing colours: pick colours that aren't already in the room. Bright, saturated fabric works best. Yellow and orange can mix with skin under warm light, so calibrate those carefully.
+
+If wearing markers isn't possible for your installation, the alternative is MediaPipe pose tracking, which needs no markers. But it can't reliably tell people apart: "person 1" might swap when people cross paths.
+
+Files hidden when shared
+
+it will be like that
+
+The camera is an OAK-D Pro on top of the screen, looking down into the room at an angle. That changes three things:
+
+The image is black and white right now. The "Mono 400p120" preset is selected, and colour markers can't work without colour. Switch to the RGB preset "Latenza minima colore · RGB 720p60".
+The video reaches the PC over NDI (the app shows an NDI latency), so in TouchDesigner you need an NDI In TOP instead of a Video Device In TOP.
+The camera looks at the floor at an angle, not from straight above. So your area on the floor looks like a trapezoid in the image, not a rectangle. I'll change the volume script so the area is 4 corners you mark by standing on them.
+Created a file, ran a command, shared files
+
+I made a new volume script for this camera, area_volumes_script_chop_v2.py. I tested the area check here on a trapezoid-shaped area, and it correctly sorted points inside and outside.
+
+What to change in TouchDesigner
+
+1. Camera input
+
+Replace videodevin1 with an NDI In TOP. In its Source list, pick the OAK-D stream.
+Do this after you switch the camera to the RGB preset.
+
+2. Image size for tracking
+
+The room is big, so people far from the camera are small in the image.
+Set res1 to 320 × 180.
+In the tracker script, set MIN_SIZE = 0.001.
+
+3. The area
+
+Make a Table DAT called area_corners with 2 columns and 5 rows. Row 1 is the header: x | y.
+
+4. Volume script
+
+In script1, replace the old code with the v2 file.
+The rest stays the same: lag1 → Volume parameters → math1 → audiodevout1.
+Marking the area on the floor
+Mark the 4 corners of your area on the floor with tape. The checkered tiles make this easy.
+The person wearing marker 1 stands on corner 1, facing the screen. In the Textport (Alt+T), run:
+python
+mod('script1_callbacks').record_corner(1)
+Move to corner 2 and run record_corner(2). Then do corners 3 and 4. Go around the area in order, not across it.
+
+Recording the corners this way means the camera angle and the height of the marker on the body are already taken into account.
+
+Markers for this room
+Use coloured bibs or vests on the chest. People will be looking at the projection, so they face the camera, and a chest bib is the most visible thing. Hats get too small at the back of the room.
+Pick colours that stand out from the room. The floor is black and white, which is fine because the tracker ignores grey. But avoid colours that match the chairs, posters or clothes.
+Calibrate in the room itself, with the real lighting. That hall looks fairly dim, so the colours the camera sees there may differ from what you expect.
+Occlusion: if one person stands directly in front of another, the hidden marker disappears and that person's sound fades out. The camera's high position helps with this.
+
+Possible upgrade later: the OAK-D Pro is a depth camera, so it can also measure each person's real distance in metres. TouchDesigner has its own OAK operators for that. For now, colour markers plus recorded corners are the simplest setup that works.
+
+не не дай мне step by step шаги как эту идею сделать в тачдизайнере с названиями оператр
+
+Хорошо, вот вся сборка с нуля, по шагам. Названия операторов оставляю на английском, как в TouchDesigner.
+
+Как работать в TouchDesigner:
+
+Новый оператор создаётся так: в сети нажать Tab, выбрать семейство (TOP / CHOP / DAT) и сам оператор.
+Переименовать оператор: двойной клик по его имени.
+Соединить операторы: тянуть мышкой от выхода одного к входу другого.
+Часть 1. Подготовка
+Распакуйте sonificarte_normalized.zip в папку проекта. Должно быть 5 WAV-файлов.
+В программе камеры OAK-D выберите пресет "Latenza minima colore · RGB 720p60" и нажмите Applica configurazione. Нужна именно цветная картинка.
+Сохраните новый проект TouchDesigner (.toe) в ту же папку.
+Часть 2. Звук (5 треков)
+Создайте CHOP → Audio File In. Назовите audiofilein1.
+File → person1.wav
+Play Mode → Sequential
+Repeat → Loop
+Повторите шаг 4 ещё 4 раза:
+audiofilein2 → person2.wav
+audiofilein3 → person3.wav
+audiofilein4 → person4.wav
+audiofilein5 → victory_all.wav
+Создайте CHOP → Math. Назовите math1 и подключите к нему все 5 Audio File In.
+Вкладка OP → Combine CHOPs → Add
+Вкладка Mult-Add → Multiply → 0.5
+Создайте CHOP → Audio Device Out и подключите после math1. В параметре Device выберите колонки.
+Проверка: сейчас должны звучать все 5 треков сразу.
+Часть 3. Камера
+Создайте TOP → NDI In. В параметре Source выберите поток OAK-D. Должна появиться картинка с камеры.
+Создайте TOP → Resolution и подключите после NDI In. Назовите res1.
+Output Resolution → Custom
+Resolution → 320 × 180
+Часть 4. Трекинг цветов
+Создайте CHOP → Script. Назовите script_camera.
+Рядом сам появится DAT с кодом. Переименуйте его в script_camera_callbacks.
+Проверьте, что в параметре Callbacks DAT у script_camera стоит это имя.
+Откройте script_camera_callbacks (правый клик → Edit Contents). Удалите всё и вставьте код из camera_colour_tracker_script_chop.py.
+В этом коде замените:
+CAMERA_TOP = 'res1' (оставить как есть)
+MIN_SIZE = 0.001
+Создайте DAT → Execute.
+Включите параметр Frame Start → On.
+Откройте его и вставьте код:
+python
+def onFrameStart(frame):
+    op('script_camera').cook(force=True)
+    return
+Калибровка цветов:
+Человек 1 встаёт перед камерой так, чтобы его цветная манишка была в центре картинки.
+Откройте Textport: Alt+T. Введите:
+python
+mod('script_camera_callbacks').calibrate()
+Появится число hue. Впишите его в COLOURS для человека 1.
+Повторите для людей 2, 3 и 4.
+Проверка: нажмите на script_camera и посмотрите на его каналы.
+Когда человек в кадре, p1present = 1.
+Когда он двигается, меняются p1x и p1y.
+Часть 5. Зона на полу
+Создайте DAT → Table. Назовите area_corners.
+Размер: 2 колонки и 5 строк.
+В первой строке напишите x и y. Остальные строки пока пустые.
+Отметьте скотчем 4 угла зоны на полу.
+Часть 6. Громкость
+Создайте CHOP → Script. Назовите script1. Его DAT должен называться script1_callbacks.
+Подключите script_camera ко входу script1.
+Откройте script1_callbacks. Удалите всё и вставьте код из area_volumes_script_chop_v2.py.
+Запишите углы зоны:
+Человек 1 встаёт на угол 1, лицом к экрану. В Textport введите:
+python
+mod('script1_callbacks').record_corner(1)
+Потом угол 2: record_corner(2), затем 3 и 4. Обходите углы по кругу, не крест-накрест.
+Создайте CHOP → Lag и подключите после script1. Назовите lag1.
+Lag → 0.5 и 0.5. Это даёт плавное появление и затухание звука.
+Часть 7. Соединяем громкость со звуком
+У audiofilein1 найдите параметр Volume.
+Нажмите на него, чтобы переключить в режим выражения (синий цвет, Python).
+Впишите: op('lag1')['vol1']
+Так же для остальных:
+audiofilein2 → op('lag1')['vol2']
+audiofilein3 → op('lag1')['vol3']
+audiofilein4 → op('lag1')['vol4']
+audiofilein5 → op('lag1')['victory']
+Часть 8. Тест
+Человек 1 заходит в зону. Должен зазвучать person1, громче всего в центре зоны.
+Человек 1 выходит из зоны. Его звук плавно затихает.
+Все 4 человека в зоне. Включается трек VICTORY.
+Если треки разъехались по времени: выделите все 5 Audio File In и одновременно нажмите у них Cue.
+
+Итоговая схема:
+
+NDI In → res1 → script_camera → script1 → lag1 ──► Volume у audiofilein1..5
+                                  ↑
+                             area_corners
+
+audiofilein1..5 → math1 → Audio Device Out
+
+Дальше настройка в комнате, она в коде:
+
+PERSON_GAIN — у каждого человека своя громкость.
+USE_DISTANCE — громкость зависит от расстояния до центра зоны или одинакова по всей зоне.
+VICTORY_REPLACES_SINGLES — затихают ли треки людей, когда играет VICTORY.
+Files hidden when shared
+
+тут там где repeat написано on/off нету loop
+
+Всё правильно, ничего менять не нужно. В этой версии TouchDesigner (2025) Repeat = On и означает Loop: когда трек доходит до конца, он начинается заново.
+
+У audiofilein1 всё настроено верно:
+
+Play = On
+Play Mode = Sequential
+Repeat = On
+Fade In/Out = On. Оставьте так: он убирает щелчок в момент, когда трек начинается заново.
+
+Сделайте так же для audiofilein2 – audiofilein5. Самый быстрый способ — скопировать этот оператор (Ctrl/Cmd+C, Ctrl/Cmd+V) 4 раза и в каждой копии поменять только File.
+
+все сделал с четырями 4 файлами
+
+Отлично. Проверьте одно: нужно 5 Audio File In, а не 4. Пятый, audiofilein5, — это victory_all.wav, трек, который включается, когда в зоне все четверо. Если его ещё нет, скопируйте любой из готовых и поменяйте File на victory_all.wav.
+
+Следующий шаг: смешать звук и вывести в колонки
+
+1. Math CHOP
+
+Нажмите Tab → CHOP → Math. Он будет называться math1.
+Подключите к нему все 5 Audio File In: тяните от правого края (выхода) каждого audiofilein к левому краю (входу) math1. У math1 будет 5 входов.
+Вкладка OP → Combine CHOPs → Add.
+Вкладка Mult-Add → Multiply → 0.5.
+
+2. Audio Device Out CHOP
+
+Нажмите Tab → CHOP → Audio Device Out.
+Подключите его после math1.
+В параметре Device выберите колонки или наушники Mac.
+
+3. Проверка
+Должны звучать все 5 треков одновременно. Так и должно быть: громкость по людям подключим позже.
+
+Когда звук пойдёт, напишите, и перейдём к камере (NDI In).
+
+Files hidden when shared
+
+Почти всё готово. На скриншоте две вещи.
+
+1. ndiin1 и res1 пустые (чёрные)
+Сигнала с камеры нет. Скорее всего, вы сейчас дома и OAK-D не подключена. Поэтому:
+
+Для теста дома поставьте вместо ndiin1 TOP → Video Device In с камерой Mac и подключите его к res1.
+В аудитории снова подключите NDI In.
+
+2. Красный крестик на script_camera — это ошибка
+Чтобы прочитать текст ошибки, нажмите на красный крестик ⊗ вверху панели параметров (рядом с script_camera). Пришлите скриншот или текст, и я скажу, что исправить.
+
+Самые частые причины:
+
+В res1 нет картинки. Сначала исправьте пункт 1. Потом нажмите на script_camera правой кнопкой → Force Cook, и ошибка может исчезнуть сама.
+Код вставился не полностью. Откройте script_camera_callbacks и проверьте, что в самом конце есть строки:
+python
+        scriptOp.appendChan('p%dsize' % p)[0] = size
+    return
+
+Ещё одна мелочь. res1 не нужно соединять проводом со script_camera: скрипт сам берёт картинку по имени res1. А вот Execute DAT с onFrameStart (шаг 14) нужен. Без него скрипт не будет обновляться каждый кадр.
+
+Files hidden when shared
+
+Понятно, в чём ошибка. Вы создали Script TOP (фиолетовый, для картинок), а нужен Script CHOP (зелёный, для каналов). Это видно в строке Type: Script TOP. Код правильный, поменять нужно только оператор.
+
+Как исправить
+Выделите script_camera и удалите его (Delete).
+DAT script_camera_callbacks с кодом не удаляйте, он пригодится.
+Нажмите Tab → вкладка CHOP (зелёная) → Script.
+Переименуйте новый оператор в script_camera.
+Вместе с ним появился новый DAT, script1_callbacks или похожий. Удалите его.
+У нового script_camera в параметре Callbacks DAT впишите script_camera_callbacks. Можно просто перетащить этот DAT мышкой в поле параметра.
+
+Красный крестик должен пропасть. После этого нажмите на script_camera и посмотрите на его каналы: должны появиться p1x p1y p1present p1size … p4….
+
+Совет на будущее: по цвету видно семейство оператора.
+
+Фиолетовый — TOP: картинки (NDI In, Resolution).
+Зелёный — CHOP: числа и звук (Script, Lag, Math, Audio).
+Розовый — DAT: текст и таблицы (callbacks, Execute, area_corners).
+
+Второй Script, script1 для громкости, тоже должен быть CHOP.
+
+Files hidden when shared
+
+Теперь всё правильно: script_camera стал зелёным CHOP и ошибки нет. Полоски на нём — это каналы p1x p1y p1present p1size … для 4 человек. Провод от res1 к нему тоже не мешает. Картинки пока нет, потому что камера не подключена. Для теста дома поставьте Video Device In TOP вместо ndiin1.
+
+Дальше: шаги 14 и 17–25
+
+1. Execute DAT — чтобы скрипт обновлялся каждый кадр
+
+Tab → DAT → Execute.
+Параметр Frame Start → On.
+Откройте его (правый клик → Edit Contents). Найдите функцию onFrameStart и замените её на:
+python
+def onFrameStart(frame):
+    op('script_camera').cook(force=True)
+    return
+
+2. Table DAT — углы зоны
+
+Tab → DAT → Table. Назовите area_corners.
+Сделайте 2 колонки и 5 строк. В первой строке напишите x и y.
+Для теста дома впишите в строки 2–5:
+0.3  0.2
+0.7  0.2
+0.6  0.6
+0.4  0.6
+
+В аудитории потом запишете настоящие углы через record_corner.
+
+3. Script CHOP — громкость (зелёный, CHOP!)
+
+Tab → CHOP → Script. Назовите script1.
+Его DAT должен называться script1_callbacks.
+Подключите script_camera ко входу script1.
+В script1_callbacks удалите всё и вставьте код из area_volumes_script_chop_v2.py.
+
+4. Lag CHOP
+
+Tab → CHOP → Lag. Подключите после script1 и назовите lag1.
+Lag → 0.5 и 0.5.
+
+5. Volume у звуков
+
+У каждого audiofilein в параметре Volume переключитесь в режим Python-выражения и впишите:
+Оператор	Volume
+audiofilein1	op('lag1')['vol1']
+audiofilein2	op('lag1')['vol2']
+audiofilein3	op('lag1')['vol3']
+audiofilein4	op('lag1')['vol4']
+audiofilein5	op('lag1')['victory']
+
+После этого звук затихнет полностью, и это правильно: в зоне пока никого нет. Звук появится, когда камера увидит цветной маркер внутри зоны.
+
+Пришлите скриншот, когда сделаете.
+
+Files hidden when shared
+
+???
+
+Всё правильно, таблица заполнена верно 👍
+
+Строка 0 (X, Y) — заголовок. Большие буквы не мешают: скрипт эту строку пропускает.
+Строки 1–4 — 4 угла тестовой зоны.
+
+Окно, в котором она открылась (Textport), — это просто редактор. Его можно закрыть, всё сохранилось.
+
+Следующий шаг: Script CHOP для громкости
+Tab → CHOP (зелёная вкладка) → Script. Назовите script1.
+Проверьте, что его DAT называется script1_callbacks.
+Подключите проводом script_camera → вход script1.
+Откройте script1_callbacks (правый клик → Edit Contents). Удалите всё и вставьте код из area_volumes_script_chop_v2.py.
+Нажмите на script1. Должны появиться каналы vol1 vol2 vol3 vol4 victory count. Сейчас все они равны 0, потому что камера ещё никого не видит.
+
+Ещё одна проверка: в execute1 функция onFrameStart должна содержать строку op('script_camera').cook(force=True), и параметр Frame Start должен быть On.
+
+# Script CHOP callbacks for the Sonificarte TouchDesigner network.
+# Paste this into the callbacks DAT of a Script CHOP (e.g. "script1_callbacks").
+#
+# INPUT 0: a CHOP with person positions, channels named
+#          p1x p1y  p2x p2y  p3x p3y  p4x p4y   (same units as AREA below)
+#          Optional: p1present ... p4present (1 = person tracked, 0 = not)
+#
+# OUTPUT:  vol1 vol2 vol3 vol4  -> volume for each person's track (0..1)
+#          victory              -> 1 when all 4 people are in the area
+#          count                -> how many people are in the area
+
+# ---------------- settings you can change ----------------
+AREA = {'xmin': 0.3, 'xmax': 0.7,      # the "specific area"
+        'ymin': 0.3, 'ymax': 0.7}
+
+# Volume for each person when they are in the area (0..1).
+# Use this if each person should have their own loudness.
+PERSON_GAIN = {1: 1.0, 2: 1.0, 3: 1.0, 4: 1.0}
+
+# True  = louder the closer the person is to the centre of the area
+# False = full volume anywhere inside the area
+USE_DISTANCE = True
+MIN_EDGE_VOLUME = 0.2   # volume at the edge of the area when USE_DISTANCE is True
+
+# True = the 4 single tracks fade out when the victory track plays
+VICTORY_REPLACES_SINGLES = False
+# ---------------------------------------------------------
+
+def _val(chop, name, default=None):
+    ch = chop[name]
+    return ch.eval() if ch is not None else default
+
+def onCook(scriptOp):
+    scriptOp.clear()
+    scriptOp.numSamples = 1
+
+    if not scriptOp.inputs:
+        return
+    pos = scriptOp.inputs[0]
+
+    cx = (AREA['xmin'] + AREA['xmax']) / 2
+    cy = (AREA['ymin'] + AREA['ymax']) / 2
+    hw = (AREA['xmax'] - AREA['xmin']) / 2
+    hh = (AREA['ymax'] - AREA['ymin']) / 2
+
+    vols = {}
+    count = 0
+    for i in range(1, 5):
+        x = _val(pos, 'p%dx' % i)
+        y = _val(pos, 'p%dy' % i)
+        present = _val(pos, 'p%dpresent' % i, 1)
+
+        vol = 0.0
+        if x is not None and y is not None and present > 0.5:
+            inside = (AREA['xmin'] <= x <= AREA['xmax'] and
+                      AREA['ymin'] <= y <= AREA['ymax'])
+            if inside:
+                count += 1
+                if USE_DISTANCE:
+                    # 0 at centre, 1 at the edge (normalised per axis)
+                    d = max(abs(x - cx) / hw, abs(y - cy) / hh)
+                    vol = 1.0 - d * (1.0 - MIN_EDGE_VOLUME)
+                else:
+                    vol = 1.0
+                vol *= PERSON_GAIN[i]
+        vols[i] = vol
+
+    victory = 1.0 if count == 4 else 0.0
+
+    for i in range(1, 5):
+        v = vols[i]
+        if VICTORY_REPLACES_SINGLES:
+            v *= (1.0 - victory)
+        scriptOp.appendChan('vol%d' % i)[0] = v
+
+    scriptOp.appendChan('victory')[0] = victory
+    scriptOp.appendChan('count')[0] = count
+    return
+
+у меня есть только этот код перекинь мне вторую версию
+
+Это первая версия, она не использует таблицу area_corners. Вот вторая версия целиком. Удалите в script1_callbacks всё и вставьте это:
+
+python
+# Script CHOP callbacks (v2) for Sonificarte - area is a 4-corner shape,
+# for a camera that looks at the floor at an angle (OAK-D on top of the screen).
+# Paste into the callbacks DAT of Script CHOP "script1".
+#
+# INPUT 0: script_camera (p1x p1y p1present ... p4x p4y p4present)
+# AREA: Table DAT "area_corners" (row 0 = header x y, rows 1-4 = corners)
+#
+# RECORD CORNERS: person 1 stands on each corner, then in Textport:
+#       mod('script1_callbacks').record_corner(1)    # ... then 2, 3, 4
+#
+# OUTPUT: vol1 vol2 vol3 vol4 victory count
+
+# ---------------- settings you can change ----------------
+CORNERS_TABLE = 'area_corners'
+CAMERA_CHOP = 'script_camera'
+
+PERSON_GAIN = {1: 1.0, 2: 1.0, 3: 1.0, 4: 1.0}   # own loudness per person
+
+USE_DISTANCE = True        # louder near the centre of the area
+MIN_EDGE_VOLUME = 0.2      # volume at the edge when USE_DISTANCE is True
+
+VICTORY_REPLACES_SINGLES = False
+# ---------------------------------------------------------
+
+
+def inside_polygon(x, y, poly):
+    inside = False
+    n = len(poly)
+    j = n - 1
+    for i in range(n):
+        xi, yi = poly[i]
+        xj, yj = poly[j]
+        if (yi > y) != (yj > y):
+            xcross = (xj - xi) * (y - yi) / (yj - yi) + xi
+            if x < xcross:
+                inside = not inside
+        j = i
+    return inside
+
+
+def centre_closeness(x, y, poly):
+    cx = sum(p[0] for p in poly) / len(poly)
+    cy = sum(p[1] for p in poly) / len(poly)
+    maxd = max(((px - cx) ** 2 + (py - cy) ** 2) ** 0.5 for px, py in poly)
+    d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
+    return max(0.0, 1.0 - d / maxd) if maxd > 0 else 1.0
+
+
+def read_corners():
+    t = op(CORNERS_TABLE)
+    poly = []
+    if t is None:
+        return poly
+    for r in range(1, t.numRows):          # row 0 = header
+        try:
+            poly.append((float(t[r, 0].val), float(t[r, 1].val)))
+        except (ValueError, TypeError, AttributeError):
+            pass
+    return poly
+
+
+def record_corner(corner, person=1):
+    t = op(CORNERS_TABLE)
+    cam = op(CAMERA_CHOP)
+    if cam['p%dpresent' % person].eval() < 0.5:
+        print('Marker of person %d not visible - corner not saved' % person)
+        return
+    x = round(cam['p%dx' % person].eval(), 4)
+    y = round(cam['p%dy' % person].eval(), 4)
+    while t.numRows <= corner:
+        t.appendRow(['', ''])
+    t[corner, 0] = x
+    t[corner, 1] = y
+    print('Corner %d saved: x=%.3f y=%.3f' % (corner, x, y))
+
+
+def onCook(scriptOp):
+    scriptOp.clear()
+    scriptOp.numSamples = 1
+    if not scriptOp.inputs:
+        return
+    pos = scriptOp.inputs[0]
+    poly = read_corners()
+
+    vols = {}
+    count = 0
+    for i in range(1, 5):
+        xc = pos['p%dx' % i]
+        yc = pos['p%dy' % i]
+        pc = pos['p%dpresent' % i]
+        vol = 0.0
+        if len(poly) >= 3 and xc is not None and yc is not None:
+            x, y = xc.eval(), yc.eval()
+            present = pc.eval() if pc is not None else 1.0
+            if present > 0.5 and inside_polygon(x, y, poly):
+                count += 1
+                if USE_DISTANCE:
+                    c = centre_closeness(x, y, poly)
+                    vol = MIN_EDGE_VOLUME + (1.0 - MIN_EDGE_VOLUME) * c
+                else:
+                    vol = 1.0
+                vol *= PERSON_GAIN[i]
+        vols[i] = vol
+
+    victory = 1.0 if count == 4 else 0.0
+    for i in range(1, 5):
+        v = vols[i] * ((1.0 - victory) if VICTORY_REPLACES_SINGLES else 1.0)
+        scriptOp.appendChan('vol%d' % i)[0] = v
+    scriptOp.appendChan('victory')[0] = victory
+    scriptOp.appendChan('count')[0] = count
+    return
+
+Отступы при вставке должны сохраниться. В Python они важны: если строки съедут, будет ошибка. После вставки у script1 должны появиться каналы vol1 vol2 vol3 vol4 victory count.
+
+"""
+Execute DAT
+
+me - this DAT
+
+Make sure the corresponding toggle is enabled in the Execute DAT.
+"""
+
+def onStart():
+    """
+    Called when the project starts.
+    """
+    return
+
+def onCreate():
+    """
+    Called when the DAT is created.
+    """
+    return
+
+def onExit():
+    """
+    Called when the project exits.
+    """
+    return
+
+def onFrameStart(frame):
+    op('script_camera').cook(force=True)
+    return
+
+def onFrameEnd(frame: int):
+    """
+    Called at the end of each frame.
+
+    Args:
+        frame: The current frame number
+    """
+    return
+
+def onPlayStateChange(state: bool):
+    """
+    Called when the play state changes.
+
+    Args:
+        state: False if the timeline was just paused
+    """
+    return
+
+def onDeviceChange():
+    """
+    Called when a device change occurs.
+    """
+    return
+
+def onProjectPreSave():
+    """
+    Called before the project is saved.
+    """
+    return
+
+def onProjectPostSave():
+    """
+    Called after the project is saved.
+    """
+    return
+
+это код execute1
+
+Код execute1 правильный 👍 Функция onFrameStart написана верно.
+
+Остальные функции (onStart, onExit и другие) пустые, их не трогайте. Внутри onFrameStart отступы сделаны пробелами, а в остальных функциях табами. Это не ошибка: внутри одной функции отступы одинаковые, и Python так работает.
+
+Проверьте ещё одно: у execute1 в параметрах (панель справа, не в коде) переключатель Frame Start должен быть On. Без него функция не запускается.
+
+Дальше:
+
+Lag CHOP после script1, назовите lag1.
+Потом выражения в Volume у каждого audiofilein (см. таблицу выше).
+Files hidden when shared
+
+Всё собрано правильно, ошибок нет:
+
+execute1: Frame Start = On ✅
+script_camera → script1 ✅
+script1_callbacks и area_corners на месте ✅
+5 звуков → math1 → audiodevout1 ✅
+
+Осталось 2 шага.
+
+1. Lag CHOP
+Tab → CHOP → Lag. Поставьте справа от script1 и подключите проводом script1 → lag1.
+Параметр Lag → 0.5 и 0.5.
+2. Volume у каждого звука
+
+Нажмите на audiofilein1. В параметре Volume нажмите на само слово Volume (слева), и поле станет для выражения. Впишите op('lag1')['vol1']. Остальные так же:
+
+Оператор	Volume
+audiofilein1	op('lag1')['vol1']
+audiofilein2	op('lag1')['vol2']
+audiofilein3	op('lag1')['vol3']
+audiofilein4	op('lag1')['vol4']
+audiofilein5	op('lag1')['victory']
+
+После этого звук затихнет. Это нормально: камера пока никого не видит.
+
+Тест без камеры
+Создайте Tab → CHOP → Constant. Добавьте каналы:
+p1x = 0.5
+p1y = 0.4
+p1present = 1
+Временно подключите его ко входу script1 вместо script_camera.
+Должен зазвучать person1. Это значит, что точка (0.5, 0.4) внутри зоны.
+Поменяйте p1x на 0.9, это за пределами зоны. Звук должен плавно затихнуть.
+Если всё работает, верните провод от script_camera.
+
+щас буду подключать камеру
+
+Удачи! Вот порядок действий, когда камера подключена.
+
+1. Картинка
+В программе OAK-D выберите RGB 720p60 (цветной пресет) → Applica configurazione.
+В ndiin1 выберите поток камеры в параметре Source. Картинка должна появиться в ndiin1 и в res1.
+Если ndiin1 не видит поток: компьютер и камера должны быть в одной сети. Посмотрите, не блокирует ли NDI файрвол Mac.
+2. Калибровка цветов
+
+Для каждого человека по очереди:
+
+Человек встаёт в центр картинки с цветной манишкой.
+Alt+T (Textport) → mod('script_camera_callbacks').calibrate()
+Число hue впишите в COLOURS для этого человека в script_camera_callbacks.
+
+Проверьте каналы script_camera: когда человек в кадре, p1present = 1.
+
+3. Углы зоны
+
+Человек 1 встаёт на каждый угол, отмеченный скотчем, по кругу:
+
+python
+mod('script1_callbacks').record_corner(1)
+mod('script1_callbacks').record_corner(2)
+mod('script1_callbacks').record_corner(3)
+mod('script1_callbacks').record_corner(4)
+
+Цифры в area_corners поменяются на настоящие.
+
+4. Тест
+
+Человек заходит в зону, и его звук появляется. Все 4 в зоне — включается VICTORY.
+
+Если что-то не работает, пришлите скриншот ошибки или каналов script_camera.
+
+Files hidden when shared
+
+Хорошие новости: камера работает, картинка идёт в ndiin1 и res1. 🎉
+
+Но появились ошибки: красный lag1 и все 5 audiofilein. Звуки красные, скорее всего, из-за lag1: они берут громкость из него. Исправим lag1, и они тоже станут нормальными.
+
+Что сделать
+
+1. Прочитайте ошибку lag1
+
+Нажмите на lag1, потом на красный крестик ⊗ вверху панели параметров. Пришлите скриншот текста, как в прошлый раз.
+
+2. Самая частая причина: выражение вписали не туда
+
+Выражение op('lag1')['vol1'] нужно вписывать в Volume у audiofilein, а не в параметры самого lag1.
+Если lag1 ссылается сам на себя, это замкнутый круг и ошибка.
+Проверьте параметры lag1. В поле Lag должны быть просто числа 0.5 и 0.5, без текста.
+
+3. Проверьте, что вход lag1 подключён проводом от script1
+
+Провод идёт от правого края script1 к левому краю lag1.
+
+4. Таймлайн стоит на паузе
+
+Внизу горит оранжевая кнопка ⏸, а кадр застыл на 360. Нажмите ▶ (Play), иначе ничего не будет обновляться.
+Files hidden when shared
+
+Ошибка "Not enough sources specified" означает, что у lag1 нет входа: в него не приходит провод от script1. Похоже, провод на картинке подключён не туда.
+
+Как исправить
+
+Способ 1, самый простой:
+
+Удалите lag1 (выделить → Delete).
+Нажмите правой кнопкой на выход script1. Это маленький квадратик на правом краю оператора.
+В меню выберите CHOP → Lag. Новый Lag появится уже подключённым к script1.
+Переименуйте его в lag1, иначе выражения в Volume его не найдут.
+Параметр Lag → 0.5 и 0.5.
+
+Способ 2: перетащите провод заново, от правого края script1 к левому краю lag1.
+
+Когда lag1 станет нормальным (не красным), ошибки на audiofilein1–5 должны пропасть сами. Ещё раз: внизу нажмите ▶ Play, таймлайн сейчас на паузе.
+
+Files hidden when shared
+
+Всё работает! Ошибок больше нет, и lag1 выдаёт значения:
+
+count = 1: система видит одного человека в зоне.
+vol3 = 0.65: играет трек person3, примерно на 65% громкости.
+
+Но цвета ещё не откалиброваны, поэтому скорее всего сработало что-то синее в комнате: стул, куртка или плакат. Для person 3 по умолчанию стоит синий цвет. Это нормально, сейчас настроим.
+
+1. Проверьте, что именно видит камера
+
+Нажмите на script_camera и посмотрите каналы p1size … p4size.
+
+Если p3size больше 0, а в кадре никого с синей манишкой нет, значит, мешает предмет в комнате.
+Тогда в script_camera_callbacks:
+поднимите MIN_SAT (например, 0.6);
+или уменьшите tol для этого цвета;
+или поменяйте цвет манишки на другой.
+2. Калибровка цветов
+
+Человек с манишкой встаёт в центр кадра, и в Textport (Alt+T) вы пишете:
+
+python
+mod('script_camera_callbacks').calibrate()
+
+Число hue впишите в COLOURS для этого человека. Повторите для всех 4.
+
+3. Настоящие углы зоны
+
+Человек 1 встаёт на каждый угол по кругу:
+
+python
+mod('script1_callbacks').record_corner(1)
+
+Потом record_corner(2), (3) и (4).
+
+Внизу всё ещё горит ⏸. Нажмите ▶, чтобы таймлайн шёл.
+
+Files hidden when shared
+
+specific area должен быть вот таким чтобы 4 чела с разных сторон могли подойти и было видно где что
+
+Понял: зона в форме паутины / веера. Она начинается от точки у экрана с камерой и расходится в комнату: 4 дорожки (между 5 линиями) и 3 кольца. Каждый человек подходит по своей дорожке, и чем ближе к центру, тем громче его звук. Когда все 4 доходят до внутреннего кольца, играет VICTORY. Сейчас перепишу скрипт громкости под эту форму.
+
+Created a file, ran a command, shared files
+
+Я сделал новый скрипт громкости под паутину, area_volumes_web_v3.py. Я проверил его здесь на имитации наклонной камеры: позиции на полу восстанавливаются точно, и дорожка с кольцом определяются правильно. С вашей настоящей камерой он ещё не запускался.
+
+Как это работает
+Центр паутины — точка на полу под экраном с камерой. Оттуда расходятся 4 дорожки, по одной на человека.
+3 кольца — 3 уровня громкости:
+внешнее кольцо 3 → 30%
+среднее кольцо 2 → 60%
+внутреннее кольцо 1, ближе всего к экрану → 100%
+Своя дорожка: звук человека играет, только когда он в своей дорожке. Человек 1 — левая дорожка, человек 4 — правая (если смотреть от экрана).
+VICTORY: все 4 одновременно во внутреннем кольце. Звук плавно переходит между кольцами благодаря lag1.
+Шаги в TouchDesigner
+Откройте script1_callbacks, удалите всё и вставьте код из area_volumes_web_v3.py.
+Создайте DAT → Table с названием calib_points. Оставьте его пустым: скрипт заполнит его сам. Старый area_corners больше не нужен.
+Разметка на полу (скотч)
+Отметьте центр на полу под экраном.
+От него проведите 5 линий веером: прямо вперёд — это 0°. Крайние линии на 60° влево и вправо, остальные через каждые 30°.
+Нарисуйте дуги колец на расстоянии 1 м, 2 м и 3 м от центра.
+Если в вашей комнате нужны другие размеры, поменяйте наверху скрипта RING_RADII и ANGLE_MIN / ANGLE_MAX.
+
+Так люди будут видеть на полу, где их дорожка и где кольца.
+
+Калибровка (один раз в комнате)
+
+Скрипту нужно понять, как картинка с камеры соотносится с полом в метрах.
+
+Наклейте 4 метки на пол в известных местах, отсчитывая от центра. Например, в метрах (x вправо, y вглубь комнаты):
+(−1, 1), (1, 1), (1, 3), (−1, 3)
+Плитка на полу помогает мерить.
+Человек 1 в манишке встаёт на каждую метку, лицом к экрану. В Textport введите для каждой метки:
+python
+mod('script1_callbacks').record_point(1, -1, 1)
+mod('script1_callbacks').record_point(2,  1, 1)
+mod('script1_callbacks').record_point(3,  1, 3)
+mod('script1_callbacks').record_point(4, -1, 3)
+
+В скобках: номер метки, x и y в метрах.
+
+Проверка
+
+Нажмите на script1 и посмотрите каналы:
+
+p1lane — номер дорожки (1–4), в которой стоит человек 1
+p1ring — номер кольца (1–3); 0 означает, что он вне паутины
+p1fx / p1fy — его позиция на полу в метрах
+
+Если человек стоит в дорожке 2, а p1lane показывает 2, значит, калибровка верная.
+
+Хотите, я сделаю картинку паутины для проектора, где будут видны точки всех 4 человек? Это хорошо помогает и при настройке, и посетителям.
+
+го
+
+Сделаю отдельный оператор для проектора. Он рисует паутину в реальном времени: дорожки в цветах манишек, а цветные точки показывают, где стоит каждый человек. Ячейка, в которой человек стоит, подсвечивается, а при VICTORY внутреннее кольцо мигает золотым.
+
+Ran 4 commands, created a file, read a file
+
+My mistake in the command; running the preview again.
+
+Ran a command, read a file, shared files
+
+Готово: web_view_script_top.py и превью web_view_preview.png. Я проверил отрисовку здесь, на тестовых позициях людей. Она занимает около 8 мс на кадр, так что TouchDesigner не будет тормозить.
+
+На картинке:
+
+4 дорожки в цветах манишек: красный, зелёный, синий, жёлтый.
+Цветная точка показывает, где стоит человек. Его дорожка и кольцо подсвечиваются ярче.
+VICTORY: все 4 во внутреннем кольце, и оно мигает золотым, а линии становятся золотыми.
+
+Картинка берёт форму паутины (кольца, углы, дорожки) прямо из script1_callbacks. Если поменять размеры там, картинка поменяется сама.
+
+Шаги в TouchDesigner
+
+1. Script TOP (на этот раз именно TOP, фиолетовый!)
+
+Tab → TOP → Script. Назовите web_view.
+Его DAT переименуйте в web_view_callbacks и проверьте параметр Callbacks DAT.
+Удалите в DAT всё и вставьте код из web_view_script_top.py.
+
+2. Добавьте строку в execute1, внутри onFrameStart:
+
+python
+def onFrameStart(frame):
+    op('script_camera').cook(force=True)
+    op('web_view').cook(force=True)
+    return
+
+3. Вывод на проектор: Window COMP
+
+Tab → COMP → Window.
+Параметр Operator → web_view.
+Monitor → выберите проектор.
+Borders → Off.
+Нажмите Open.
+
+Для этого шага уже должен работать скрипт v3 в script1: картинка берёт из него каналы p1fx, p1lane, p1ring. Если script1 ещё на старом коде, web_view выдаст ошибку.
+
+Совет для настройки: пока калибруете, держите web_view открытым на экране. Человек идёт по полу, и вы сразу видите, совпадает ли точка на картинке с его реальным местом на паутине.
+
+Files hidden when shared
+
+Хорошо, что вы прислали картинку с камеры: на ней видно 4 проблемы, которые нужно решить до калибровки.
+
+1. Синий стол слева — из-за него играл person3
+Скрипт ищет синий цвет для человека 3 и находит стол.
+Хуже того, когда придёт человек в синей манишке, скрипт усреднит его позицию со столом, и точка окажется где-то посередине.
+Джинсы и джинсовая жилетка тоже синие.
+Решение: уберите или накройте стол и не используйте синий цвет для манишек.
+
+Лучшие цвета для этой комнаты — яркие, «неоновые»:
+
+зелёный (hue ≈ 120)
+розовый / маджента (≈ 310)
+жёлтый (≈ 55)
+оранжевый или красный (≈ 15)
+
+Точные числа всё равно возьмите через calibrate().
+
+2. В комнате темно
+Картинка тёмная, цвета блёклые, а скрипт отбрасывает тёмные пиксели (MIN_VAL = 0.25).
+Решение: добавьте свет на зону или поднимите экспозицию в программе OAK-D. Если всё равно плохо видно, понизьте MIN_VAL до 0.15.
+Неоновые манишки хорошо видны даже при слабом свете.
+3. Камера не видит пол прямо под экраном
+Нижний край картинки — это примерно 1–1,5 м от камеры. А центр паутины по плану как раз у экрана, то есть внутреннее кольцо (VICTORY) окажется вне кадра.
+Решение: поставьте центр паутины туда, где камера уже видит пол, примерно в нижней части картинки, где стоит человек в чёрном.
+Калибровочные метки считайте от этого центра, а не от экрана.
+4. Столы стоят в зоне
+Паутина радиусом 3 м и шириной ±60° займёт почти всю комнату, до второго ряда столов.
+Решение: уберите первый ряд столов или уменьшите паутину. В script1_callbacks, например:
+python
+RING_RADII = [0.7, 1.4, 2.0]
+Свободное место — это полоса пола между вами и первым рядом столов.
+
+Порядок действий: свет → убрать синий стол → неоновые манишки (не синие) → calibrate() для каждого цвета → разметка паутины скотчем → record_point по 4 меткам.
+
+крч не вариант?
+
+Нет, вариант рабочий. Это обычные проблемы настройки, их решают за 15–20 минут: свет, убрать синий стол, выбрать яркие не синие манишки. В любой инсталляции с камерой так.
+
+Но ваша паутина подсказывает вариант проще, вообще без манишек:
+
+Человека определяет дорожка, а не цвет. У каждого человека своя дорожка в паутине. Значит, не нужно знать, кто стоит: достаточно знать, что в дорожке 1 кто-то есть. Тогда играет person1, а громкость зависит от кольца.
+
+Как это работает:
+
+Камера один раз запоминает пустой пол.
+Потом для каждой ячейки паутины (4 дорожки × 3 кольца) скрипт смотрит, изменилась ли картинка в этом месте. Если изменилась, значит, там кто-то стоит.
+Никаких цветов, манишек и калибровки цветов. Темнота и синий стол тоже не мешают.
+
+Минусы:
+
+Если двое встанут в одну дорожку, система не поймёт, что их двое.
+Если в зоне что-то сдвинуть (стул, сумку), нужно заново запомнить пустой пол. Это одна команда.
+
+Переделать на вариант без манишек? Почти вся сеть останется: звук, lag1, Volume, картинка для проектора. Поменяется только script_camera, и проще станет калибровка.
+
+го
+
+Делаю вариант без манишек. Человека определяет его дорожка, а место на полу определяется по ногам: самой нижней точке, где картинка изменилась по сравнению с пустым полом.
+
+Ran 2 commands, created a file, shared files
+
+Готово, это вариант без манишек. Я проверил его здесь на имитации камеры с шумом:
+
+калибровка восстанавливает позицию на полу точно;
+4 человека попадают в правильные дорожки и кольца;
+когда все 4 во внутреннем кольце, срабатывает VICTORY;
+пустой пол и человек вне паутины ничего не включают.
+
+С вашей настоящей камерой ещё не проверено, поэтому после калибровки, возможно, придётся подстроить DIFF_THRESHOLD.
+
+Что поменять в сети
+Удалите script_camera, script_camera_callbacks и area_corners. Они больше не нужны.
+script1_callbacks: удалите всё и вставьте script1_nomarker_v4.py.
+script1 теперь сам берёт картинку из res1, провод на вход ему не нужен.
+web_view_callbacks: вставьте обновлённый web_view_script_top.py. Если web_view ещё не делали, создайте TOP → Script с именем web_view.
+execute1, функция onFrameStart:
+python
+def onFrameStart(frame):
+    op('script1').cook(force=True)
+    op('web_view').cook(force=True)
+    return
+Table DAT с названием calib_points. Оставьте пустым: заполнится сам.
+lag1, Volume у звуков, math1 и audiodevout1 остаются как есть.
+Важно: зафиксируйте камеру
+
+Скрипт сравнивает каждый кадр с пустым полом. Поэтому:
+
+в программе OAK-D выключите автоэкспозицию и автобаланс белого (поставьте вручную), иначе вся картинка будет «меняться» сама;
+камеру и свет не трогайте после записи пустого пола.
+Настройка в комнате (Textport, Alt+T)
+
+1. Пустой пол. Все уходят из кадра, затем:
+
+python
+mod('script1_callbacks').capture_background()
+
+2. Разметка скотчем.
+
+Центр паутины ставьте там, где камера уже видит пол.
+Кольца: 0,7 м, 1,4 м и 2 м. Дорожки: 5 линий от −60° до +60°, через каждые 30°.
+
+3. Калибровка по 4 меткам. Метки на полу, например (−1, 1), (1, 1), (1, 2), (−1, 2) в метрах от центра. Один человек встаёт на каждую метку, остальные вне кадра:
+
+python
+mod('script1_callbacks').record_point(1, -1, 1)
+mod('script1_callbacks').record_point(2,  1, 1)
+mod('script1_callbacks').record_point(3,  1, 2)
+mod('script1_callbacks').record_point(4, -1, 2)
+
+4. Проверка на web_view и каналах script1:
+
+p1lane, p1ring — где стоит человек
+changed — какая доля картинки изменилась; на пустом полу должно быть около 0
+Если что-то не так
+
+Можно сделать ещё один Script TOP (debug_view), который показывает, что видит скрипт. Изменения будут красными, точки ног — зелёными. Код в его callbacks:
+
+python
+def onCook(scriptOp):
+    scriptOp.copyNumpyArray(mod('script1_callbacks').debug_image())
+    return
+Если пустой пол краснеет, поднимите DIFF_THRESHOLD (например, до 0.18).
+Если человека видно плохо, опустите DIFF_THRESHOLD (например, до 0.08).
+
+Ограничение этого варианта: в одной дорожке система видит только одного человека. Если сдвинули стул или сумку в зоне, снова запустите capture_background().
+
+Files hidden when shared
+
+вот так крч нужно придумать
+
+Нарисую паутину прямо на вашем кадре с камеры, чтобы было видно, где её клеить. Плитки на полу (белые ромбики) — готовая сетка для измерений.
+
+Ran a command
+
+Модель пола совпадает с плиткой на фото с точностью до нескольких пикселей. Теперь рисую паутину.
+
+Ran 2 commands, read 2 files, shared files
+
+Я нарисовал паутину прямо на вашем кадре: web_on_floor.png. Положение пола я восстановил по белым ромбикам плитки, поэтому всё мерим в ромбиках, без рулетки. 1 единица — это расстояние между соседними ромбиками. Положение вычислено по фото, так что после разметки посмотрите на камеру: паутина должна лечь так же, как на картинке.
+
+Разметка скотчем
+
+Центр C (0, 0) — ромбик в нижнем ряду, ровно посередине кадра.
+
+5 линий от центра. Их концы почти попадают на ромбики:
+
+Линия	Конец (вправо, вглубь)
+левая крайняя	(−3,5; 2)
+	(−2; 3,5)
+центральная	(0; 4) — 4 ромбика прямо вглубь
+	(2; 3,5)
+правая крайняя	(3,5; 2)
+
+3 дуги от центра: на расстоянии 1,3, 2,7 и 4 ромбика.
+
+Внешняя дуга доходит почти до ножек первого ряда столов. Места ровно хватает, столы двигать не нужно.
+
+В script1_callbacks замените размеры
+
+Скрипту не важны единицы, поэтому всё задаём в ромбиках:
+
+python
+RING_RADII = [1.3, 2.7, 4.0]
+Калибровка: розовые метки M1–M4 на картинке
+
+Все метки стоят прямо на ромбиках. Сначала пустой пол:
+
+python
+mod('script1_callbacks').capture_background()
+
+Потом один человек по очереди встаёт на каждую метку:
+
+python
+mod('script1_callbacks').record_point(1, -2, 1)
+mod('script1_callbacks').record_point(2,  2, 1)
+mod('script1_callbacks').record_point(3,  2, 3)
+mod('script1_callbacks').record_point(4, -2, 3)
+Убрать до записи пустого пола
+Синий стол слева. Он вне паутины, так что не критичен, но лучше убрать.
+Синий свет справа (экран или лампа). Если он мигает или меняется, скрипт будет принимать его за человека. Выключите или накройте его.
+Автоэкспозицию камеры выключите. В комнате темно, и камера будет сама менять яркость.

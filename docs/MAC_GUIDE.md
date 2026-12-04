@@ -66,7 +66,7 @@ Open Terminal.
    ```
    The last command should end with `OK`.
 
-6. **MediaPipe and OpenCV for TouchDesigner.** The script adds `~/td_python_libs` to TouchDesigner's import path. That folder exists on Gaz's Mac, but probably not on Yeliza's, so install it once:
+6. **MediaPipe and OpenCV for TouchDesigner (only needed to try the repo's MediaPipe tracker).** Gaz's network (part 4) doesn't use MediaPipe. The repo script adds `~/td_python_libs` to TouchDesigner's import path. That folder exists on Gaz's Mac, but probably not on Yeliza's, so install it once:
    1. In TouchDesigner, open the Textport (**Dialogs → Textport and DATs**) and check the version with `import sys; print(sys.version)`. TouchDesigner 2025 uses 3.11.
    2. If `python3.11 --version` doesn't work in Terminal, install Python 3.11 from python.org (macOS installer).
    3. Install the packages into that folder:
@@ -97,51 +97,56 @@ Open Terminal.
 - **Referencing a value:** a parameter can be an expression, e.g. `op('zone_chop')['zone1_vol']`, which reads channel `zone1_vol` from the CHOP called `zone_chop`. This is how the zones drive volumes and the painting.
 - **Saving:** Cmd + S. TouchDesigner may save a numbered copy (`sonificarte.1.toe`) and move the old one into `Backup/`. Before committing, use **File → Save As…** to save over `td/sonificarte.toe`. Git ignores the numbered copies and `Backup/`.
 
-Our network, as on 27 Nov:
+Gaz's network, with every operator name and what it does, is described in **[TD_NETWORK.md](TD_NETWORK.md)**. In short: `ndiin1` (camera) → `res1` → `script1` (tracking) → `lag1` → the volumes of `audiofilein1..5` → `math1` → `audiodevout1`, plus `web_view` → `window1` for the projector, and `execute1`, which updates them every frame. The timeline at the bottom must be **playing (▶)**, or nothing updates.
 
-```
-videodevin1 / ndiin1 (camera) → null17 → script1 (Script TOP) ──► image with zones drawn on it
-                                             │  callbacks: script1_callbacks (Text DAT = the Python code)
-                                             └─► zone_data (Table DAT: zone1_on, zone1_vol, … complete_fade)
-```
+## 4. First session: bring Gaz's network into the repo
 
-On the 30 Nov screenshot the camera came in through **ndiin1**, an NDI In TOP (a network video source, e.g. a phone camera app). The names in the newest file may differ.
+Gaz built the working network with their own tracker (see [TD_NETWORK.md](TD_NETWORK.md)). Its code lives inside the `.toe`, so the first job is to get it into git.
 
-## 4. First session: sync the `.toe` with the repo
-
-The zones in the 30 Nov screenshot were drawn by a different script from the repo's `zone_tracker.py`: filled sectors, white lines, "R1–R3" and "C (0,0)" labels. That script, and any calibration numbers in it, probably live **inside the `.toe`**. Do this once:
-
-1. **Get Gaz's newest project file.** It's on Gaz's Mac, not Yeliza's. Ask Gaz to save it and send it (AirDrop or WhatsApp). On Gaz's Mac it can be found with:
-   ```bash
-   mdfind -name sonificarte | grep "\.toe$"
-   ```
-   Put the received file in the clone as `td/sonificarte.toe`, replacing the one there.
-2. Open `td/sonificarte.toe` from the clone.
-3. **Save the script that's inside the `.toe` to a file**, so it can be compared. In the Textport, type the following line, using the actual path of the callbacks DAT (shown at the top of the network editor, e.g. `/project1`):
+1. **Get the files from Gaz** (AirDrop or WhatsApp):
+   - the newest `.toe`;
+   - the normalised WAVs (`sonificarte_normalized.zip`);
+   - if Gaz still has them, the `.py` files their Claude made.
+2. Put the `.toe` in the clone as `td/sonificarte.toe` and the WAVs in `td/audio/`. The WAVs go through Git LFS. GitHub Desktop handles that by itself; in Terminal, run `git lfs install` once.
+3. Open `td/sonificarte.toe` from the clone.
+4. **Export the code from every DAT** to `td/scripts/from_toe/`. In the Textport, as one line:
    ```python
-   op('/project1/script1_callbacks').save(project.folder + '/scripts/from_toe_callbacks.py')
+   import os; d0 = project.folder + '/scripts/from_toe'; os.makedirs(d0, exist_ok=True); [d.save(d0 + '/' + d.name + ('.tsv' if d.isTable else '.py')) for d in op('/project1').findChildren(type=DAT, depth=1)]
    ```
-4. **Compare** it with the repo version in Terminal:
-   ```bash
-   git diff --no-index td/scripts/zone_tracker.py td/scripts/from_toe_callbacks.py
+   If the network isn't at `/project1`, use the path shown at the top of the network editor. If the line fails, open each DAT (right-click → Edit Contents), copy everything, and paste it into a file in that folder.
+5. **Fix the audio paths.** In each `audiofilein1..5`, set *File* to the file in `audio/`, e.g. `audio/person1.wav`. Paths from Gaz's Mac (`/Users/…`) don't exist on Yeliza's MacBook.
+6. **Check that it runs.** Press ▶ on the timeline. `ndiin1` shows the camera (when the OAK-D is connected), `web_view` shows the fan, and the `lag1` channels change when someone walks in. With no camera connected, a Video Device In TOP with the Mac's camera can stand in for `ndiin1`.
+7. **File → Save As…** → `td/sonificarte.toe`. Then commit the `.toe`, `td/scripts/from_toe/` and the WAVs on a branch (part 6). After that, ask Claude (part 7) to turn the exported scripts into clean files in `td/scripts/` and link the DATs to them with *Sync to File*.
+
+## 5. Setting up in the room
+
+The full reasoning is in [TD_NETWORK.md](TD_NETWORK.md). The order:
+
+1. **Prepare the room and the camera:**
+   - light the zone;
+   - remove the blue table and switch off the blue light;
+   - in the OAK-D app, choose the RGB preset "Latenza minima colore · RGB 720p60" and turn **off** auto exposure and auto white balance.
+2. **Tape the floor** as in the [layout plan](images/floor-layout-plan-2026-11-30.jpg). The units are floor tiles:
+   - apex C;
+   - 5 lines from −60° to +60°;
+   - arcs at 1.3, 2.7 and 4 tiles;
+   - markers M1 (−2, 1), M2 (2, 1), M3 (2, 3), M4 (−2, 3).
+3. **Capture the empty floor.** Everyone leaves the camera view, then type in the Textport:
+   ```python
+   mod('script1_callbacks').capture_background()
    ```
-   If they differ, don't merge them by hand. Commit `from_toe_callbacks.py` on a branch and ask Claude (see part 7) to merge its changes and any calibration numbers into `zone_tracker.py` and `zones_config.json`.
-5. **Link the Script TOP to the repo file** so it always runs the version in git. Click `script1_callbacks` and, in its parameters, set **File** to `scripts/zone_tracker.py` and turn on **Sync to File**. Then click `script1` and press **Setup Parameters**.
-6. Check that the *sonificARTE* parameter page has 4 buttons, that skeletons appear, and that `zone_data` → `people` counts you.
-7. **File → Save As…** → `td/sonificarte.toe`, then commit the file (part 6).
-
-## 5. Calibrating the floor
-
-The full steps are in [WORKFLOW.md §4](WORKFLOW.md#calibration-in-5-steps). On the Mac:
-
-1. Tape the 4 crosses and enter their positions in metres into `td/zones_config.json` → `floor_points_m` (M1, M2, M3, M4). On 30 Nov they were at (−2, 1), (2, 1), (2, 3), (−2, 3), which is already in the file.
-2. With the floor empty, press **Save calibration frame** on `script1`. It writes `td/calibration_frame.png`, which git ignores.
-3. In Terminal, from the repo folder:
-   ```bash
-   .venv/bin/python tools/calibrate_zones.py td/calibration_frame.png --config td/zones_config.json
+4. **Calibrate.** One person stands on each marker in turn, with everyone else out of view:
+   ```python
+   mod('script1_callbacks').record_point(1, -2, 1)
    ```
-   Click M1 → M4 in order, check the yellow lines lie on the tape, and press **s** to save. TouchDesigner reloads the config by itself: the red "NOT CALIBRATED" text disappears.
-4. Walk the [checklist](WORKFLOW.md#7-walk-test-checklist), then commit `td/zones_config.json`.
+   Then `record_point(2, 2, 1)`, `record_point(3, 2, 3)` and `record_point(4, -2, 3)`.
+5. **Check:**
+   - `script1`'s `changed` channel is close to 0 on the empty floor;
+   - `p1lane` and `p1ring` match where someone stands.
+   - If the empty floor reads as changed, raise `DIFF_THRESHOLD`.
+6. **Walk test** with Mahshid ([checklist](WORKFLOW.md#7-walk-test-checklist)). Also switch the painting from pale to vivid with nobody on the floor, and check that no lane turns on.
+
+If v4 can't be made reliable, try the repo's MediaPipe tracker on the same tape. The steps are in [TD_NETWORK.md](TD_NETWORK.md#two-trackers-which-one-to-use) and its calibration in [WORKFLOW.md §4](WORKFLOW.md#calibration-in-5-steps).
 
 ## 6. Daily routine
 
@@ -181,5 +186,6 @@ Then open a pull request on github.com/TheMn/sonificARTE and merge it into `main
 
 Start a session in the repo folder. Claude reads `CLAUDE.md` first, which explains the project, the rules (e.g. never edit the `.toe`) and the open items. Helpful first prompts:
 - "Read CLAUDE.md and the README Next list. What should I do today?"
-- "I saved the script from the .toe as td/scripts/from_toe_callbacks.py. Merge its changes into zone_tracker.py and zones_config.json, keep the zone_data contract, and run the tests."
+- "I exported Gaz's DATs to td/scripts/from_toe/. Read docs/TD_NETWORK.md, turn them into clean files in td/scripts/ and tell me how to link each DAT with Sync to File."
+- "v4 misfires when the painting changes. Help me feed lag1 from the repo's MediaPipe tracker instead, as described in docs/TD_NETWORK.md."
 - "Help me wire zone1_vol … zone4_vol and complete_fade to the audio files in TouchDesigner, step by step."
