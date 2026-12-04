@@ -24,11 +24,11 @@ Install in td/sonificarte.toe:
                return
 
 In the room (Textport):
-    mod('script1_callbacks').capture_background()       # everyone out of view
-    mod('script1_callbacks').record_point(1, -2, 1)     # one person on marker M1, then M2..M4
-    mod('script1_callbacks').record_point(2, 2, 1)
-    mod('script1_callbacks').record_point(3, 2, 3)
-    mod('script1_callbacks').record_point(4, -2, 3)
+    op('/project1/script1_callbacks').module.capture_background()       # everyone out of view
+    op('/project1/script1_callbacks').module.record_point(1, -2, 1)     # one person on marker M1, then M2..M4
+    op('/project1/script1_callbacks').module.record_point(2, 2, 1)
+    op('/project1/script1_callbacks').module.record_point(3, 2, 3)
+    op('/project1/script1_callbacks').module.record_point(4, -2, 3)
 The calibration is saved in zones_config.json (shared with zone_tracker.py) and the empty
 floor in background_floor.npy, so both survive a restart.
 
@@ -88,6 +88,9 @@ DEFAULT_CONFIG = {
     },
     "victory": {
         "rule": "inner_ring",           # "inner_ring" (Gaz's v4) or "any_ring"
+    },
+    "web_view": {
+        "mirror": False,                # True = flip the projector view left-right, like a mirror for the visitors
     },
     "background": {                     # pixel counts are for the 320 x 180 image from res1
         "diff_threshold": 0.12,         # raise (0.18) if the empty floor shows changes, lower (0.08) if people are missed
@@ -601,6 +604,11 @@ def save_frame():
     path = _project_path(CALIBRATION_FRAME_FILE)
     op(FRAME_TOP).save(path)                                 # noqa: F821
     print('sonificARTE: saved', path)
+
+
+def current_config():
+    """The config this tracker is using now (web_view.py reads the fan shape from it)."""
+    return _cfg if _cfg is not None else merge_config(DEFAULT_CONFIG, {})
 
 
 def debug_image():

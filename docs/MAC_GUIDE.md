@@ -240,7 +240,7 @@ ls /Applications | grep -i touch
   - SOP and MAT: 3D, not used here.
 - **Click an operator** to see its **parameters** in the panel on the right.
 - **Tab** opens the menu for adding a new operator.
-- **The Textport** is TouchDesigner's Python console, where errors and `print()` output appear: menu **Dialogs → Textport and DATs**.
+- **The Textport** is TouchDesigner's Python console, where errors and `print()` output appear: menu **Dialogs → Textport and DATs**. It runs outside the network, so give operators their full path: `op('/project1/script1')`, not `op('script1')`.
 - **Errors:** a node with a problem shows a red or yellow marker. Click it, or look in the Textport.
 - **Referencing a value:** a parameter can be an expression, e.g. `op('lag1')['vol1']`, which reads channel `vol1` from the CHOP called `lag1`. This is how the tracking drives the volumes.
 - **The timeline** at the bottom must be **playing (▶)**, or nothing updates.
@@ -285,15 +285,29 @@ Either way, `res1` must show the camera picture: the tracker reads `res1`.
    op('script1').cook(force=True)
    ```
    Keep the 4 spaces at the start of the line. If there's also a line for `web_view`, leave it.
-5. Close the window. In the network, delete the old tracker: click `script_camera` and press the **Delete** key. Do the same for `script_camera_callbacks` and `area_corners`. If `web_view` shows an error after this, ignore it for now: it's the projector drawing, not needed for the sound.
+5. Close the window. In the network, delete the old tracker: click `script_camera` and press the **Delete** key. Do the same for `script_camera_callbacks` and `area_corners`. If `web_view` (the projector drawing) shows errors, step 5.3 fixes them.
 6. Click `script1`. In its parameters, on the **Script** page, press **Setup Parameters**. A new **sonificARTE** page appears with buttons: *Capture empty floor*, *Save camera frame*, *Reset lanes*.
 7. Check that it runs. In the Textport tab:
    ```python
-   print([(c.name, round(c.eval(), 2)) for c in op('script1').chans()])
+   print([(c.name, round(c.eval(), 2)) for c in op('/project1/script1').chans()])
    ```
    You should see `vol1` … `vol4`, `victory`, `count`, `p1lane` …, `changed`, `calibrated` and `background`. `calibrated` and `background` are 0 until part 6.
 
-### 5.3 A debug view
+### 5.3 The projector view: `web_view`
+
+The `web_view` code in the old `.toe` reads `script_camera`, which you just deleted. The repo's version, `td/scripts/web_view.py`, reads `script1` and the same `zones_config.json` as the tracker.
+
+1. In the Terminal:
+   ```bash
+   pbcopy < td/scripts/web_view.py
+   ```
+2. In **Dialogs → Textport and DATs**, open the **`web_view_callbacks`** tab, click inside, press **Cmd + A**, then **Cmd + V**.
+3. Click `web_view` in the network. If its **Callbacks DAT** field is empty, type `web_view_callbacks` and press Enter.
+4. The `web_view` box shows the fan: 4 lanes in faint colours. When someone stands in a lane, their cell lights up with a dot at their feet; on VICTORY the inner ring flashes gold.
+
+Lane 1 is drawn on the left of the picture. For visitors facing the screen that's their left, while lane 1 is on their right on the floor. To flip the picture like a mirror, set `"mirror": true` under `web_view` in `td/zones_config.json`. Try both in the walk test.
+
+### 5.4 A debug view
 
 This shows what the tracker sees: the camera in grey, changes in red, the fan in yellow, and a dot on each person's feet.
 1. **Tab → TOP → Script**, and place it. Double-click its name and rename it `debug_view`.
@@ -305,7 +319,7 @@ This shows what the tracker sees: the camera in grey, changes in red, the fan in
    ```
 3. To see it bigger: right-click `debug_view` → **View…**.
 
-### 5.4 Sound for testing
+### 5.5 Sound for testing
 
 Until the normalised WAVs are in the repo, use the MP3s. Click each `audiofilein` and set **File**:
 
@@ -319,7 +333,7 @@ Until the normalised WAVs are in the repo, use the MP3s. Click each `audiofilein
 
 The red error marks go away. Their *Volume* is already `op('lag1')['vol1']` and so on, so they stay silent until someone stands in a lane. (`person2` is clipped and louder; that's a known issue for Daria.)
 
-### 5.5 Save and push
+### 5.6 Save and push
 
 **File → Save As…** → `td/sonificarte.toe` (replace it). Then:
 
@@ -341,7 +355,7 @@ gh pr create --fill
 
 **Later, when Gaz sends their newest `.toe` and the WAVs:** compare their `script1_callbacks` with `floor_tracker.py` before replacing anything. Export it first with this Textport line, then ask Claude to compare:
 ```python
-op('script1_callbacks').save(project.folder + '/scripts/from_toe/script1_callbacks.py')
+op('/project1/script1_callbacks').save(project.folder + '/scripts/from_toe/script1_callbacks.py')
 ```
 
 ## 6. Setting up in the room
@@ -393,7 +407,7 @@ All tape and markers must be **inside the camera picture**. Check `ndiin1` or th
 Everyone leaves the camera picture, then press **Capture empty floor** on `script1`'s sonificARTE page, or type in the Textport:
 
 ```python
-mod('script1_callbacks').capture_background()
+op('/project1/script1_callbacks').module.capture_background()
 ```
 
 It's saved in `td/background_floor.npy` (not in git), so it survives a restart. Capture again whenever the camera, the light or anything on the floor has moved.
@@ -403,16 +417,16 @@ It's saved in `td/background_floor.npy` (not in git), so it survives a restart. 
 One person stands on each cross in turn, **facing the screen, with the tips of their shoes on the centre of the cross**. Everyone else stays out of the picture. For each marker, type the matching line in the Textport:
 
 ```python
-mod('script1_callbacks').record_point(1, -2, 1)
+op('/project1/script1_callbacks').module.record_point(1, -2, 1)
 ```
 ```python
-mod('script1_callbacks').record_point(2, 2, 1)
+op('/project1/script1_callbacks').module.record_point(2, 2, 1)
 ```
 ```python
-mod('script1_callbacks').record_point(3, 2, 3)
+op('/project1/script1_callbacks').module.record_point(3, 2, 3)
 ```
 ```python
-mod('script1_callbacks').record_point(4, -2, 3)
+op('/project1/script1_callbacks').module.record_point(4, -2, 3)
 ```
 
 Each line prints where it found the person. After the 4th it prints `All markers recorded, zones are live.` The yellow fan in the debug view should now lie on top of the tape. If it doesn't, check that the person stood on the right cross, then record that marker again.
