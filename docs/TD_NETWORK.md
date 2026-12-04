@@ -1,6 +1,6 @@
 # What Gaz has built in TouchDesigner
 
-This summarises Gaz's sessions with Claude (late Nov – early Dec). The full chat, mostly in Russian, is in [reference/gaz-claude-chat.txt](reference/gaz-claude-chat.txt). Gaz built a **complete network of their own**: camera, tracking, audio and a projector view. It does **not** use the repo's `zone_tracker.py`. The script files Gaz's Claude made are not in the repo yet; they live inside Gaz's `.toe` and on Gaz's Mac.
+This summarises Gaz's sessions with Claude (late Nov – early Dec). The full chat, mostly in Russian, is in [reference/gaz-claude-chat.txt](reference/gaz-claude-chat.txt). Gaz built a **complete network of their own**: camera, tracking, audio and a projector view. It does **not** use the repo's `zone_tracker.py`. The script files Gaz's Claude made are not in the repo yet; they live inside Gaz's `.toe` and on Gaz's Mac. The `.toe` in the repo is an older save, with the colour-marker tracker. So the repo has its own version of v4, [`td/scripts/floor_tracker.py`](../td/scripts/floor_tracker.py) (below).
 
 ## The network (final version in the chat: "v4, no markers")
 
@@ -66,11 +66,26 @@ Earlier versions in the chat (v1 colour markers with `script_camera`, v2 `area_c
 
 Gaz's Claude made loudness-matched WAV copies of the five tracks (`sonificarte_normalized.zip`), and the network uses those. The MP3s in `td/audio/` are the originals. Normalising doesn't undo the clipping in `person2`; that needs a re-export from Daria.
 
+## The repo's version of v4: `floor_tracker.py`
+
+The v4 code itself isn't in the shared chat ("Files hidden when shared"), so the repo has its own version, built from the chat's description. It goes into `script1_callbacks` in place of v4 ([MAC_GUIDE.md](MAC_GUIDE.md) part 5).
+
+- **The same commands:** `capture_background()`, `record_point(n, x, y)`, `debug_image()`.
+- **The same output channels:** `vol1..vol4`, `victory`, `count`, `p{i}lane`, `p{i}ring`, `p{i}fx`, `p{i}fy`, `changed`, plus `calibrated` and `background`.
+- **The same idea:** compare with the empty floor; the lane is the person; the ring sets the volume.
+- **What's different:**
+  - It reads its settings and calibration from `td/zones_config.json`, shared with `zone_tracker.py`.
+  - It saves the empty floor to `td/background_floor.npy`.
+  - It evens out overall brightness before comparing, so a change in the projected colour doesn't look like people.
+  - Feet that straddle a lane line count in one lane only.
+  - It needs only numpy.
+- **Tests:** `tests/test_floor_tracker.py`, with a simulated camera, including a person on a lane line and a global change in light.
+
 ## Two trackers: which one to use
 
-| | Gaz's v4 (background difference) | Repo `zone_tracker.py` (MediaPipe pose) |
+| | Background difference (Gaz's v4, `floor_tracker.py`) | Repo `zone_tracker.py` (MediaPipe pose) |
 |---|---|---|
-| State | Wired to the audio and the projector view in the `.toe`. Not yet tried with the real camera and people. | Ran inside TouchDesigner on 27 Nov (skeleton and `people` count). Not wired to the audio. |
+| State | Wired to the audio (`script1` → `lag1`) and the projector view. Not yet tried with the real camera and people. | Ran inside TouchDesigner on 27 Nov (skeleton and `people` count). Not wired to the audio. |
 | Finds people by | pixels that differ from the empty floor | body pose, using the feet |
 | Strong points | light on CPU, no extra Python packages | ignores changes in light and shadows; several people in one sector |
 | Weak points | **changes in light**: projector spill, shadows, the painting changing colour; objects moved; one person per lane | dim light and small, far-away people; uses more CPU (43 FPS on Gaz's Mac); feet must be visible |
@@ -80,9 +95,9 @@ Gaz's Claude made loudness-matched WAV copies of the five tracks (`sonificarte_n
 **The main risk for v4:** when the painting turns from pale to vivid red, the projector's light on the floor and on people changes too, and that can look like movement. Test this first in the room.
 
 **Recommended plan:**
-1. Keep Gaz's network as the base. It's the only one wired end to end.
-2. In the room, test v4 with the checklist in [WORKFLOW.md §7](WORKFLOW.md#7-walk-test-checklist), including a painting change with no one on the floor.
-3. If v4 misfires, feed `lag1` from the repo tracker instead, and leave everything after `lag1` unchanged:
+1. Keep Gaz's network as the base. It's the only one wired end to end. Run `floor_tracker.py` in `script1` until Gaz's v4 file is in the repo.
+2. In the room, test it with the checklist in [WORKFLOW.md §7](WORKFLOW.md#7-walk-test-checklist), including a painting change with no one on the floor.
+3. If it misfires, feed `lag1` from the repo tracker instead, and leave everything after `lag1` unchanged:
    1. Add the repo Script TOP (`zone_tracker.py`) next to the network. It needs its own name, since `script1` is taken.
    2. Read its `zone_data` table with a **DAT to CHOP**.
    3. Rename the channels with a **Rename CHOP**: `zone1_vol … zone4_vol` → `vol1 … vol4`, and `complete` → `victory`.
@@ -94,7 +109,7 @@ Gaz's Claude made loudness-matched WAV copies of the five tracks (`sonificarte_n
 ## To collect from Gaz
 
 - [ ] The newest `.toe`. It holds all the DAT code.
-- [ ] The script files: `script1_nomarker_v4.py`, `web_view_script_top.py` and the `execute1` code. Exporting the DATs from the `.toe` also works (see [MAC_GUIDE.md](MAC_GUIDE.md) part 4).
+- [ ] The script files: `script1_nomarker_v4.py`, `web_view_script_top.py` and the `execute1` code. Exporting the DATs from the `.toe` also works (see [MAC_GUIDE.md](MAC_GUIDE.md) part 5).
 - [ ] The normalised WAVs from `sonificarte_normalized.zip`. Commit them to `td/audio/` through Git LFS.
 - [ ] How MediaPipe/OpenCV were installed on Gaz's Mac, in case the repo tracker is tested on Yeliza's MacBook.
 
