@@ -4,7 +4,11 @@ Guide for Claude Code sessions working in this repo. Read these first:
 - `README.md`: overview, status and the "Next" list;
 - `docs/TD_NETWORK.md`: what is actually built in TouchDesigner;
 - `docs/WORKFLOW.md`: team process, data contract and the walk test;
-- `docs/MAC_GUIDE.md`: working on Yeliza's MacBook.
+- `docs/MAC_GUIDE.md`: working on Yeliza's MacBook, from the Terminal.
+
+## How Amir works
+
+Amir uses two laptops at once. On their own laptop, Claude sessions change code and docs on a branch and open pull requests. On Yeliza's MacBook, Amir pulls `main`, runs TouchDesigner, and pushes only the `.toe`, audio and code exported from TouchDesigner (see `docs/MAC_GUIDE.md` part 0). Amir is new to macOS but used to WSL: give Mac instructions as Terminal commands (zsh, Homebrew, `gh`), one command per block, with no `# comments` inside commands.
 
 ## The project in short
 

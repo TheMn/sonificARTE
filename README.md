@@ -34,7 +34,7 @@ The working network is Gaz's ([docs/TD_NETWORK.md](docs/TD_NETWORK.md)). It trac
 |---|---|
 | Camera | OAK-D Pro on top of the screen, angled down at the floor, sending to TouchDesigner over NDI (RGB preset, auto exposure off). **Visitors' feet must be visible.** |
 | Coloured tape | 4 sectors, the rings and 4 calibration crosses (M1–M4) on the floor |
-| PC | Yeliza's MacBook, running TouchDesigner 2025 with MediaPipe installed (see below) |
+| PC | Yeliza's MacBook, running TouchDesigner 2025 ([setup guide](docs/MAC_GUIDE.md)) |
 | Projector | Shows the painting |
 | 2 speakers | Play the music layers, one on each side of the screen |
 
@@ -55,7 +55,7 @@ sonificARTE/
 ├── tests/test_zone_tracker.py   tests for the zone logic, no TouchDesigner needed
 ├── docs/
 │   ├── WORKFLOW.md              who does what, sequence diagram, zone_data contract, calibration
-│   ├── MAC_GUIDE.md             Windows → Mac, cloning, first steps in TouchDesigner
+│   ├── MAC_GUIDE.md             the Mac from the Terminal, cloning, first steps in TouchDesigner
 │   ├── TD_NETWORK.md            Gaz's TouchDesigner network, and the two trackers compared
 │   ├── images/                  photos and screenshots from tests
 │   └── reference/               the project proposal (PDF) and Gaz's Claude chat
@@ -109,8 +109,8 @@ The full calibration procedure, the `zone_data` channels and the team workflow a
 | Dec 4 | Music delivered: 4 layers + the victory track |
 
 **Next:**
-1. **Get Gaz's network into the repo** on Yeliza's MacBook ([docs/MAC_GUIDE.md](docs/MAC_GUIDE.md), part 4): the newest `.toe`, the code exported from its DATs, and the normalised WAVs. Fix the audio file paths.
-2. **Set up the room** (part 5): lighting, remove the blue table and light, camera auto exposure off, tape the layout, capture the empty floor, calibrate the 4 markers.
+1. **Get Gaz's network into the repo** on Yeliza's MacBook ([docs/MAC_GUIDE.md](docs/MAC_GUIDE.md), part 5): the newest `.toe`, the code exported from its DATs, and the normalised WAVs. Fix the audio file paths.
+2. **Set up the room** (part 6): lighting, remove the blue table and light, camera auto exposure off, tape the layout, capture the empty floor, calibrate the 4 markers.
 3. **Walk test** with 1–4 people (Mahshid), including a painting change with nobody on the floor. The checklist is in [docs/WORKFLOW.md](docs/WORKFLOW.md#7-walk-test-checklist).
 4. **Choose the tracker** (Gaz's v4 or the repo's MediaPipe) and the VICTORY rule ([docs/TD_NETWORK.md](docs/TD_NETWORK.md#two-trackers-which-one-to-use)). Then remove the one not used.
 5. Re-export the music (Daria): all five files with the same length, and `person2` without clipping (details in [td/README.md](td/README.md#music-audio)).

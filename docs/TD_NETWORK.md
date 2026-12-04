@@ -94,7 +94,7 @@ Gaz's Claude made loudness-matched WAV copies of the five tracks (`sonificarte_n
 ## To collect from Gaz
 
 - [ ] The newest `.toe`. It holds all the DAT code.
-- [ ] The script files: `script1_nomarker_v4.py`, `web_view_script_top.py` and the `execute1` code. Exporting the DATs from the `.toe` also works (see [MAC_GUIDE.md](MAC_GUIDE.md) part 4).
+- [ ] The script files: `script1_nomarker_v4.py`, `web_view_script_top.py` and the `execute1` code. Exporting the DATs from the `.toe` also works (see [MAC_GUIDE.md](MAC_GUIDE.md) part 5).
 - [ ] The normalised WAVs from `sonificarte_normalized.zip`. Commit them to `td/audio/` through Git LFS.
 - [ ] How MediaPipe/OpenCV were installed on Gaz's Mac, in case the repo tracker is tested on Yeliza's MacBook.
 
