@@ -1,10 +1,21 @@
+# Python
 __pycache__/
 *.pyc
 .venv/
 venv/
-# TouchDesigner autosaves
+
+# TouchDesigner autosaves and incremental saves.
+# The repo keeps exactly one project file: td/sonificarte.toe
 Backup/
+CrashAutoSave*
 *.[0-9].toe
 *.[0-9][0-9].toe
-# local test output
+*.[0-9][0-9][0-9].toe
+
+# Calibration working files (keep only the resulting zones_config.json)
+calibration_frame.png
 preview*.png
+
+# OS
+.DS_Store
+Thumbs.db

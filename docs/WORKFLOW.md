@@ -100,27 +100,29 @@ For compatibility, the script also keeps the previous `scriptOp.store('zones', [
 
 ## 4. Floor zones: real metres instead of image lines
 
-The previous script drew a fixed fan of lines on the **camera image**. Because the camera looks at the floor at an angle, those lines don't match the tape on the floor, and a step towards the painting doesn't cover the same number of pixels everywhere.
+The first script drew a fixed fan of lines on the **camera image**. Because the camera looks at the floor at an angle, those lines don't match the tape on the floor, and a step towards the painting doesn't cover the same number of pixels everywhere.
 
 Now the zones are defined **on the floor, in metres**. Four taped calibration markers tell the script how the camera image maps onto the floor.
 
 ```
                   PAINTING (wall)          camera above it, looking down at the floor
    ───────────────────●───────────────────
-                     apex (0, 0)
+                     apex C (0, 0)
             sector 1 / sector 2 | sector 3 \ sector 4      +x → visitor's right
                     /  ring 1   |   ring 1  \              +y ↓ into the room
                    /   ring 2   |   ring 2   \
                   /    ring 3   |   ring 3    \
-     M4 ✚ (-1.5, 3.5)                     M3 ✚ (1.5, 3.5)
-     M1 ✚ (-1.5, 1.0)                     M2 ✚ (1.5, 1.0)     (example positions)
+     M4 ✚ (-2, 3)                         M3 ✚ (2, 3)
+     M1 ✚ (-2, 1)                         M2 ✚ (2, 1)       (measured in the classroom, 30 Nov)
 ```
 
-- **Origin:** the apex point on the floor in front of the painting (the "spider" in the sketch).
+![Calibration test in the classroom, 30 Nov](images/calibration-2026-11-30.jpg)
+
+- **Origin C:** the apex point on the floor in front of the painting.
 - **x:** metres to the right of a visitor who faces the painting. **y:** metres away from the painting.
-- **Sector 1** is the visitor's far left, **sector 4** the far right.
-- `zones.sector_edges_deg`: 5 angles give 4 sectors. 0° is straight out from the painting. The default is `[-60, -30, 0, 30, 60]`.
-- `zones.ring_edges_m`: distances from the apex. The default is `[0.5, 1.5, 2.5, 3.5]`, which gives 3 rings.
+- **Sector 1** is the visitor's far left, **sector 4** the far right. In the camera image, which looks back at the visitors, sector 1 appears on the left too, because the image is mirrored.
+- `zones.sector_edges_deg`: 5 angles give 4 sectors. 0° is straight out from the painting. Now `[-60, -30, 0, 30, 60]`.
+- `zones.ring_edges_m`: distances from the apex. Now `[0.5, 1.5, 2.5, 3.5]`, which gives 3 rings.
 - `volume`: `continuous` (default) fades smoothly from `near` = 100 % to `far` = 25 %. With `rings`, each ring has its own level.
 
 ### Calibration in 5 steps
@@ -128,34 +130,52 @@ Now the zones are defined **on the floor, in metres**. Four taped calibration ma
 1. **Gaz** sticks 4 crosses of coloured tape on the floor, spread wide across the area and **visible to the camera**, not in a straight line. Measure each one with a tape measure from the apex: *x* sideways and *y* away from the painting.
 2. **Gaz** sends the 4 measurements to Amir, who puts them in `calibration.floor_points_m` in the order M1, M2, M3, M4.
 3. **Gaz** clears the floor and presses **Save calibration frame**, then sends `calibration_frame.png`.
-4. **Amir** runs:
-   ```bash
-   pip install opencv-python numpy
-   ```
+4. **Amir** runs (after `pip install -r requirements-dev.txt`):
    ```bash
    python tools/calibrate_zones.py calibration_frame.png --config td/zones_config.json
    ```
-   Then **Amir** clicks M1 to M4, checks that the yellow lines lie on the tape, and presses `s` to save.
-5. **Amir** pushes `td/zones_config.json`, and **Gaz** copies it next to the `.toe`. TD picks it up within a second.
+   Then **Amir** clicks M1 to M4, checks that the yellow lines lie on the tape, and presses `s` to save. The tool can also run without a window: `--points "x,y x,y x,y x,y" --preview preview.png`.
+5. **Amir** commits `td/zones_config.json`, and Gaz's copy is replaced. TouchDesigner picks it up within a second.
 
-If the camera moves, only steps 3–5 need repeating. The taped zones and the measurements stay the same.
+If the camera moves, only steps 3–5 need repeating. The tape and the measurements stay the same. When the installation moves to another room, all 5 steps are needed.
 
-## 5. How code is shared
+## 5. How files move
 
-- Everything Gaz needs is in the **`td/` folder** of this repo: the script, the config and the model.
-- Amir tags versions that work (`v0.1`, `v0.2`, …), and Gaz says which version is in the `.toe`.
-- Gaz pastes the script into the Script TOP's callbacks DAT. Better still, Gaz sets that DAT's **File** parameter to `td/scripts/zone_tracker.py` and turns on *Sync to File*. Then a `git pull` updates the code without any copy-paste.
+- **The repo is the source of truth.** `main` always holds a version that works in TouchDesigner.
+- Gaz works in TouchDesigner and sends Amir the saved project, together with any `zones_config.json`, audio or image changes. **Amir commits them** on a branch and opens a pull request. Gaz can also commit directly with GitHub Desktop.
+- Before sending the project, Gaz saves it as `sonificarte.toe` (no number) so the repo keeps one project file. Numbered saves and `Backup/` are ignored.
+- Amir changes `td/scripts/zone_tracker.py` and `td/zones_config.json` the same way: branch → pull request → `main`. If the callbacks DAT is synced to `scripts/zone_tracker.py`, Gaz gets code updates just by pulling or copying the `td/` folder.
+- Amir tags versions that work in the room (`v0.1`, `v0.2`, …).
+- **The `zone_data` channel names are a contract.** Renaming or removing a channel breaks Gaz's network. Change them only together, and update section 3 in the same pull request.
 - Problems go into GitHub issues, with a screenshot of the overlay and the `zone_data` table.
-- Amir runs the tests without TouchDesigner:
+- Tests run without TouchDesigner:
   ```bash
   python -m unittest discover tests
   ```
 
-## 6. Open questions to settle in Phase 1
+## 6. Open questions
 
-- The exact floor sizes: apex position, sector angles, ring radii, and how far from the painting the first ring starts.
-- Which composed layer goes with which sector (drums = sector 1?).
-- What happens when 2 people stand in the same sector. Now the nearest person sets the volume and the layer just plays.
-- What happens when a 5th person enters. The script tracks up to `tracking.num_poses` = 4 people, so a 5th may push someone out. It can be raised to 5 or 6 at some cost in frame rate.
-- The camera model and resolution. A wide-angle lens helps the camera see the whole floor area.
-- Running MediaPipe inside TD lowers TD's frame rate. If the preview stutters, the tracking can move to a separate process that sends the same `zone_data` values over OSC, with no change for Gaz.
+- Layer mapping: the files are named `person1`–`person4`. Now layer *i* belongs to sector *i*. The alternative is arrival order (the first visitor always hears `person1`), which would need a small change in the script. See `td/README.md`.
+- Volume steps: the proposal sketch has bands at 100 / 75 / 50 / 25 % and 0 % outside. The config now fades smoothly from 100 % to 25 %. Set `volume.mode` to `rings` (with `ring_levels`) to match the sketch.
+- Two people in one sector: now the nearest one sets the volume and the layer just plays.
+- A 5th visitor: the script tracks up to `tracking.num_poses` = 4 people, so a 5th may push someone out. It can be raised to 5 or 6 at some cost in frame rate.
+- The ceiling option from the project brief: MediaPipe Pose needs to see people from the side, so a straight-down ceiling camera would need a different detector (blob or person detection). We use the angled camera above the painting.
+- Frame rate: MediaPipe inside TouchDesigner gave about 43 FPS on Gaz's laptop. If it drops much lower in the room, the tracking can move to a separate process that sends the same `zone_data` values over OSC, with no change for Gaz.
+
+## 7. Walk-test checklist
+
+Watch the `zone_data` table while people walk through the zones:
+
+- [ ] `calibrated` = 1, and the yellow lines lie on the tape.
+- [ ] One person in each sector turns on the right `zone{i}_on` (sector 1 = visitor's far left).
+- [ ] Walking towards the painting raises `zone{i}_vol`, and walking away lowers it.
+- [ ] Stepping out of the fan turns the zone off after about 1 second, with no flicker while standing still.
+- [ ] Two people in one sector: the layer stays on and follows the nearer person.
+- [ ] All 4 sectors full sets `complete` = 1, `complete_fade` rises to 1 over about 3 s, and the painting turns vivid.
+- [ ] Someone leaves: `complete_fade` falls back and the painting turns pale again.
+- [ ] Feet hidden behind another person: check how often it happens with 4 people and whether the 1 s hold covers it.
+
+## References
+
+- Gaz's TouchDesigner sessions with Claude: <https://claude.ai/share/d1e20dd0-8d79-4685-ad2f-2275f142c8cc>
+- MediaPipe Pose Landmarker: <https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker>

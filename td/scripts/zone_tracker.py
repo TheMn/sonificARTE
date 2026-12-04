@@ -11,15 +11,18 @@ What it does, every frame:
     -> writes the results into a Table DAT called `zone_data`
     -> outputs the camera image with the floor zones and people drawn on top.
 
-How Gaz installs it (replaces the previous Script TOP code):
-    1. Paste this whole file into the Script TOP's callbacks DAT
-       (or point the callbacks DAT's "File" parameter at this file).
-    2. Wire the camera TOP into the Script TOP's first input
-       (or set CAMERA_TOP below to the camera TOP's name).
-    3. Put `pose_landmarker_lite.task` and `zones_config.json` next to the .toe file.
+How it is installed in td/sonificarte.toe:
+    1. The Script TOP's callbacks DAT holds this file. Best: set the DAT's "File"
+       parameter to `scripts/zone_tracker.py` with "Sync to File" on, so a git pull
+       updates the code. Pasting the file's text into the DAT also works.
+    2. The camera TOP (Video Device In or NDI In) is wired into the Script TOP's
+       first input (or set CAMERA_TOP below to the camera TOP's name).
+    3. `pose_landmarker_lite.task` and `zones_config.json` sit next to the .toe
+       (all three are in the repo's td/ folder).
     4. Press "Setup Parameters" on the Script TOP to get the sonificARTE page.
     5. Use `zone_data` (DAT to CHOP: "Channel per Row", first column = names)
        to drive the music layers and the painting.
+    MediaPipe and OpenCV must be importable by TouchDesigner's Python: see README.md.
 
 Output contract (`zone_data` table, name | value), i = 1..4:
     zone{i}_on      0/1   someone is standing in sector i (debounced)
