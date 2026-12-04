@@ -1,3 +1,6 @@
+# Normalise line endings so Windows and Mac checkouts agree (must come first).
+* text=auto
+
 # TouchDesigner project files are binary: never diff or merge them as text.
 *.toe binary
 *.tox binary

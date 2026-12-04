@@ -135,7 +135,7 @@ Now the zones are defined **on the floor, in metres**. Four taped calibration ma
    python tools/calibrate_zones.py calibration_frame.png --config td/zones_config.json
    ```
    Then **Amir** clicks M1 to M4, checks that the yellow lines lie on the tape, and presses `s` to save. The tool can also run without a window: `--points "x,y x,y x,y x,y" --preview preview.png`.
-5. **Amir** commits `td/zones_config.json`, and Gaz's copy is replaced. TouchDesigner picks it up within a second.
+5. **Amir** commits `td/zones_config.json`. Because the `.toe` sits in the same `td/` folder, TouchDesigner picks it up within a second.
 
 If the camera moves, only steps 3–5 need repeating. The tape and the measurements stay the same. When the installation moves to another room, all 5 steps are needed.
 

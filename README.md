@@ -56,6 +56,7 @@ sonificARTE/
 ├── tests/test_zone_tracker.py   tests for the zone logic, no TouchDesigner needed
 ├── docs/
 │   ├── WORKFLOW.md              who does what, sequence diagram, zone_data contract, calibration
+│   ├── MAC_GUIDE.md             Windows → Mac, cloning, first steps in TouchDesigner
 │   ├── images/                  photos and screenshots from tests
 │   └── reference/               the original project proposal (PDF)
 ├── CLAUDE.md                    guide for Claude Code sessions working on this repo
@@ -65,6 +66,8 @@ sonificARTE/
 `zone_tracker.py` loads the model and `zones_config.json` from the folder of the open `.toe`. Keep these three files together in `td/`.
 
 ## Getting started
+
+Working on the Mac for the first time, or new to TouchDesigner? Start with **[docs/MAC_GUIDE.md](docs/MAC_GUIDE.md)**.
 
 ### TouchDesigner (Gaz)
 
@@ -106,12 +109,13 @@ The full calibration procedure, the `zone_data` channels and the team workflow a
 | Dec 4 | Music delivered: 4 layers + the victory track |
 
 **Next:**
-1. Commit Gaz's **calibrated `zones_config.json`**. The copy in the repo has the measured marker positions but no `image_points`, so it shows "NOT CALIBRATED" until then. **Don't overwrite Gaz's local copy with the repo copy before that.**
-2. Re-export the music: all five files with the same length, and `person2` without clipping (details in [td/README.md](td/README.md#music-audio)).
-3. Wire the music in TouchDesigner: `zone{1..4}_vol` → layer volumes, `complete_fade` → victory track.
-4. Add the pale and vivid painting images and drive the cross-fade with `complete_fade`.
-5. Walk-test with 1–4 people (the checklist is in [docs/WORKFLOW.md](docs/WORKFLOW.md#7-walk-test-checklist)).
-6. Clear the camera view of the blue table and the blue light.
+1. **Sync the TouchDesigner project with the repo** on Gaz's Mac ([docs/MAC_GUIDE.md](docs/MAC_GUIDE.md), part 4). The overlay in the 30 Nov screenshot was not drawn by this repo's `zone_tracker.py`, so the `.toe` probably contains a modified script with its own calibration. Check it, then link the Script TOP to `scripts/zone_tracker.py`.
+2. **Calibrate with the repo tool.** `td/zones_config.json` has the measured marker positions but no `image_points` yet, so it shows "NOT CALIBRATED" until then.
+3. Re-export the music: all five files with the same length, and `person2` without clipping (details in [td/README.md](td/README.md#music-audio)).
+4. Wire the music in TouchDesigner: `zone{1..4}_vol` → layer volumes, `complete_fade` → victory track.
+5. Add the pale and vivid painting images and drive the cross-fade with `complete_fade`.
+6. Walk-test with 1–4 people (the checklist is in [docs/WORKFLOW.md](docs/WORKFLOW.md#7-walk-test-checklist)).
+7. Clear the camera view of the blue table and the blue light.
 
 ## Team
 

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guide for Claude Code sessions working in this repo. Read `README.md` for the project overview and `docs/WORKFLOW.md` for the team process and the data contract.
+Guide for Claude Code sessions working in this repo. Read `README.md` for the project overview, `docs/WORKFLOW.md` for the team process and the data contract, and `docs/MAC_GUIDE.md` for working on Gaz's Mac with TouchDesigner.
 
 ## The project in short
 
@@ -40,7 +40,7 @@ The tests need only numpy and opencv. MediaPipe is imported lazily inside the To
 - Keep `zone_tracker.py` loadable by TouchDesigner's Python 3.11. No new third-party imports beyond numpy, cv2 and mediapipe. TouchDesigner globals (`op`, `project`, `absTime`, `tableDAT`) are used only in the TouchDesigner-side functions.
 - New behaviour goes into the pure-logic part with a test. Tunable numbers go into `zones_config.json`, not into the code.
 - Floor coordinates are in metres. The origin is the apex in front of the painting, +x is the visitor's right, +y goes into the room. Sector 1 is the visitor's far left.
-- `td/zones_config.json` in the repo has no `image_points` yet. Gaz's local copy holds the real calibration, so don't tell Gaz to overwrite it until that copy has been committed.
+- `td/zones_config.json` has no `image_points` yet: the floor has not been calibrated with the repo tool. The `zones_config.json` Gaz has (checked 4 Dec) is the same uncalibrated default. The overlay in the 30 Nov screenshot came from a different, modified script that is probably inside the `.toe`. Reconcile that script with `td/scripts/zone_tracker.py` before trusting either one (see `docs/MAC_GUIDE.md`, part 4).
 - Large media: `.wav/.aif/.flac/.mov/.mp4` go through Git LFS (`.gitattributes`). MP3s are committed normally.
 - Docs are written in plain English. Gaz and Amir are the names to use. Use "they" for people.
 
@@ -52,7 +52,8 @@ The tests need only numpy and opencv. MediaPipe is imported lazily inside the To
 ## Open items
 
 These are tracked in the README's "Next" list and `docs/WORKFLOW.md` §6:
-- the calibrated config from Gaz;
+- reconciling the script inside the `.toe` with `td/scripts/zone_tracker.py`, and calibrating with the repo tool;
+- which `.toe` is newest: the repo copy (12 KB, from `sonificarte.10.toe`) or the 13.7 KB `sonificarte.toe` sent over WhatsApp on 4 Dec. Use the newest file on Gaz's Mac;
 - the audio re-export (equal lengths, person2 clipping);
 - the TouchDesigner audio and painting wiring;
 - the painting images;
