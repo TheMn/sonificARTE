@@ -310,14 +310,17 @@ Lane 1 is drawn on the left of the picture. For visitors facing the screen that'
 ### 5.4 A debug view
 
 This shows what the tracker sees: the camera in grey, changes in red, the fan in yellow, and a dot on each person's feet.
-1. **Tab → TOP → Script**, and place it. Double-click its name and rename it `debug_view`.
-2. In **Dialogs → Textport and DATs**, open the tab of its callbacks DAT (`debug_view_callbacks`, or `script2_callbacks` if it kept its first name). Select all and replace it with:
+1. **Tab → TOP → Script**, and place it. Double-click its name and rename it `debug_view`. Its callbacks DAT is renamed `debug_view_callbacks` with it.
+2. Give it its code. In the Textport tab, as one line:
    ```python
-   def onCook(scriptOp):
-       scriptOp.copyNumpyArray(mod('script1_callbacks').debug_image())
-       return
+   op('/project1/debug_view_callbacks').text = "def onCook(scriptOp):\n    scriptOp.copyNumpyArray(mod('script1_callbacks').debug_image())\n    return\n"
    ```
-3. To see it bigger: right-click `debug_view` → **View…**.
+3. Make it redraw every frame. A Script TOP only runs when something asks it to, so `execute1` must cook it, the same way it cooks `web_view`:
+   ```python
+   e = op('/project1/execute1'); e.text = e.text.replace("op('web_view').cook(force=True)", "op('web_view').cook(force=True)\n    op('debug_view').cook(force=True)")
+   ```
+   `print('debug_view' in op('/project1/execute1').text)` should print `True`.
+4. To see it bigger: right-click `debug_view` → **View…**. Until the empty floor is captured (part 6), it shows only the grey camera picture, without red.
 
 ### 5.5 Sound for testing
 

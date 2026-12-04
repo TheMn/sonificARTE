@@ -18,10 +18,11 @@ Install in td/sonificarte.toe:
        (or paste this file's text into it).
     2. `script1` reads `res1` by name, so it needs no input wire.
     3. `execute1` -> onFrameStart: op('script1').cook(force=True)
-    4. Optional debug view: a Script TOP whose callbacks hold
+    4. Optional debug view: a Script TOP `debug_view` whose callbacks hold
            def onCook(scriptOp):
                scriptOp.copyNumpyArray(mod('script1_callbacks').debug_image())
                return
+       and op('debug_view').cook(force=True) in execute1's onFrameStart, or it won't redraw.
 
 In the room (Textport):
     op('/project1/script1_callbacks').module.capture_background()       # everyone out of view
