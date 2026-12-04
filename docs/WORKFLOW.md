@@ -3,6 +3,8 @@
 **Amir: Software.** Tracking, floor zones, calibration and the data contract.
 **Gaz: TouchDesigner.** The TD network, camera, music layers, painting, projection and the final preview.
 
+The rest of the team: **Daria** (music), **Aiko** (digital art and painting visuals), **Yeliza** (hardware: the MacBook, cameras, projector, speakers), **Laura** (documentation) and **Mahshid** (testing). See the [README](../README.md#team).
+
 Amir's code runs **inside** Gaz's TouchDesigner project as a Script TOP, so there is only one program at the show. Amir never edits the `.toe` file, and Gaz never edits the Python code. They exchange files through this GitHub repo.
 
 ## 1. Who owns what
@@ -135,7 +137,7 @@ Now the zones are defined **on the floor, in metres**. Four taped calibration ma
    python tools/calibrate_zones.py calibration_frame.png --config td/zones_config.json
    ```
    Then **Amir** clicks M1 to M4, checks that the yellow lines lie on the tape, and presses `s` to save. The tool can also run without a window: `--points "x,y x,y x,y x,y" --preview preview.png`.
-5. **Amir** commits `td/zones_config.json`, and Gaz's copy is replaced. TouchDesigner picks it up within a second.
+5. **Amir** commits `td/zones_config.json`. Because the `.toe` sits in the same `td/` folder, TouchDesigner picks it up within a second.
 
 If the camera moves, only steps 3–5 need repeating. The tape and the measurements stay the same. When the installation moves to another room, all 5 steps are needed.
 
@@ -164,7 +166,7 @@ If the camera moves, only steps 3–5 need repeating. The tape and the measureme
 
 ## 7. Walk-test checklist
 
-Watch the `zone_data` table while people walk through the zones:
+Mahshid runs this test in the room and reports problems as GitHub issues, with a screenshot of the overlay and the `zone_data` table. Watch the `zone_data` table while people walk through the zones:
 
 - [ ] `calibrated` = 1, and the yellow lines lie on the tape.
 - [ ] One person in each sector turns on the right `zone{i}_on` (sector 1 = visitor's far left).
