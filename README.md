@@ -20,7 +20,7 @@ OAK-D camera ─NDI─► TouchDesigner ─┬─► tracking: who stands in whi
                                     └─► painting: pale → vivid when the circle is complete (to build)
 ```
 
-The working network is Gaz's ([docs/TD_NETWORK.md](docs/TD_NETWORK.md)). It tracks people by comparing the camera image with the empty floor. The repo also has a second tracker, `td/scripts/zone_tracker.py`, which finds people by body pose with MediaPipe. The room test will decide which one to keep; the comparison is in [docs/TD_NETWORK.md](docs/TD_NETWORK.md#two-trackers-which-one-to-use).
+The working network is Gaz's ([docs/TD_NETWORK.md](docs/TD_NETWORK.md)). It tracks people by comparing the camera image with the empty floor; the repo's version of that tracker is `td/scripts/floor_tracker.py`. The repo also has a second tracker, `td/scripts/zone_tracker.py`, which finds people by body pose with MediaPipe. The room test will decide which one to keep; the comparison is in [docs/TD_NETWORK.md](docs/TD_NETWORK.md#two-trackers-which-one-to-use).
 
 - The floor in front of the screen is a fan of **4 lanes (sectors)** and **3 rings**, marked with coloured tape. Lane 1 is on the left as seen from the screen.
 - One person in a sector brings in that sector's music layer, for **up to 4 participants**.
@@ -46,13 +46,14 @@ Move the projection stand forward and guide visitors in front of it, so they don
 sonificARTE/
 ├── td/                          ← the TouchDesigner project folder: open td/sonificarte.toe
 │   ├── sonificarte.toe          Gaz's project (binary, one canonical copy)
+│   ├── scripts/floor_tracker.py empty-floor tracker for script1 (Script CHOP): camera → lanes → vol1..vol4
 │   ├── scripts/zone_tracker.py  MediaPipe tracker (Script TOP): camera → people → zones → zone_data
-│   ├── zones_config.json        settings for the MediaPipe tracker (same floor layout as Gaz's)
+│   ├── zones_config.json        floor layout, calibration and settings for both repo trackers
 │   ├── pose_landmarker_lite.task  MediaPipe pose model
 │   ├── audio/                   the composed music: 4 layers + the victory track
 │   └── README.md                what lives in td/, music wiring, known audio issues
 ├── tools/calibrate_zones.py     click the 4 floor markers → calibrated zones_config.json
-├── tests/test_zone_tracker.py   tests for the zone logic, no TouchDesigner needed
+├── tests/                      tests for both trackers, no TouchDesigner needed
 ├── docs/
 │   ├── WORKFLOW.md              who does what, sequence diagram, zone_data contract, calibration
 │   ├── MAC_GUIDE.md             the Mac from the Terminal, cloning, first steps in TouchDesigner
@@ -106,13 +107,14 @@ The full calibration procedure, the `zone_data` channels and the team workflow a
 | Nov 20 | Title and camera position chosen. Floor-zone tracker, calibration tool, tests, team workflow |
 | Nov 27 | Script running inside TouchDesigner: skeletons, sonificARTE page, `zone_data` table |
 | Nov 30 | Gaz's network built: NDI camera, background-difference tracker (v4), 5-track audio mix, projector view. Floor layout planned on a camera photo, in floor-tile units ([plan](docs/images/floor-layout-plan-2026-11-30.jpg)) |
-| Dec 4 | Music delivered: 4 layers + the victory track |
+| Dec 4 | Music delivered: 4 layers + the victory track. `floor_tracker.py`: the repo's version of Gaz's v4, with tests |
 
 **Next:**
-1. **Get Gaz's network into the repo** on Yeliza's MacBook ([docs/MAC_GUIDE.md](docs/MAC_GUIDE.md), part 5): the newest `.toe`, the code exported from its DATs, and the normalised WAVs. Fix the audio file paths.
-2. **Set up the room** (part 6): lighting, remove the blue table and light, camera auto exposure off, tape the layout, capture the empty floor, calibrate the 4 markers.
+1. **Get it running** on Yeliza's MacBook ([docs/MAC_GUIDE.md](docs/MAC_GUIDE.md), part 5): the camera into `res1`, `floor_tracker.py` into `script1`, and the MP3s into the audio players.
+2. **Set up the room** (part 6): lighting, camera auto exposure off, tape the layout, capture the empty floor, record the 4 markers.
+   Later, get Gaz's newest `.toe`, their v4 file and the normalised WAVs, and compare.
 3. **Walk test** with 1–4 people (Mahshid), including a painting change with nobody on the floor. The checklist is in [docs/WORKFLOW.md](docs/WORKFLOW.md#7-walk-test-checklist).
-4. **Choose the tracker** (Gaz's v4 or the repo's MediaPipe) and the VICTORY rule ([docs/TD_NETWORK.md](docs/TD_NETWORK.md#two-trackers-which-one-to-use)). Then remove the one not used.
+4. **Choose the tracker** (empty-floor difference or the repo's MediaPipe) and the VICTORY rule ([docs/TD_NETWORK.md](docs/TD_NETWORK.md#two-trackers-which-one-to-use)). Then remove the one not used.
 5. Re-export the music (Daria): all five files with the same length, and `person2` without clipping (details in [td/README.md](td/README.md#music-audio)).
 6. Add the pale and vivid painting images (Aiko) and cross-fade them with the victory signal.
 

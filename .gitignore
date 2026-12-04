@@ -12,8 +12,9 @@ CrashAutoSave*
 *.[0-9][0-9].toe
 *.[0-9][0-9][0-9].toe
 
-# Calibration working files (keep only the resulting zones_config.json)
+# Calibration working files and the captured empty floor (keep only zones_config.json)
 calibration_frame.png
+background_floor.npy
 preview*.png
 
 # OS

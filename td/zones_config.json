@@ -2,21 +2,48 @@
   "calibration": {
     "image_points": [],
     "floor_points_m": [
-      [-2.0, 1.0],
-      [2.0, 1.0],
-      [2.0, 3.0],
-      [-2.0, 3.0]
+      [
+        -2.0,
+        1.0
+      ],
+      [
+        2.0,
+        1.0
+      ],
+      [
+        2.0,
+        3.0
+      ],
+      [
+        -2.0,
+        3.0
+      ]
     ]
   },
   "zones": {
-    "sector_edges_deg": [-60, -30, 0, 30, 60],
-    "ring_edges_m": [0.0, 1.3, 2.7, 4.0]
+    "sector_edges_deg": [
+      -60,
+      -30,
+      0,
+      30,
+      60
+    ],
+    "ring_edges_m": [
+      0.0,
+      1.3,
+      2.7,
+      4.0
+    ]
   },
   "volume": {
     "mode": "rings",
     "near": 1.0,
     "far": 0.3,
-    "ring_levels": [1.0, 0.6, 0.3]
+    "ring_levels": [
+      1.0,
+      0.6,
+      0.3
+    ]
   },
   "timing": {
     "enter_s": 0.3,
@@ -29,5 +56,17 @@
     "min_detection_confidence": 0.5,
     "min_tracking_confidence": 0.5,
     "min_visibility": 0.5
+  },
+  "victory": {
+    "rule": "inner_ring"
+  },
+  "background": {
+    "diff_threshold": 0.12,
+    "normalize_brightness": true,
+    "min_neighbors": 5,
+    "edge_rows": 3,
+    "min_foot_pixels": 4,
+    "link_px": 2,
+    "max_edge_pixels": 4000
   }
 }
