@@ -1,6 +1,6 @@
-# Working on Gaz's Mac
+# Working on Yeliza's MacBook
 
-A guide for Amir: moving from Windows to the Mac, cloning the repo, and the first steps in TouchDesigner for this project. Work through it once in order. After that, part 6 is the daily routine.
+Yeliza's MacBook runs TouchDesigner for the installation. A guide for Amir: moving from Windows to the Mac, cloning the repo, and the first steps in TouchDesigner for this project. Work through it once in order. After that, part 6 is the daily routine.
 
 ## 1. Mac basics for a Windows user
 
@@ -31,7 +31,7 @@ Open Terminal.
    ```
    If macOS offers to install the "command line developer tools", accept. That installs `git` and `python3`.
 
-2. **Signing in to GitHub.** It's Gaz's laptop, so keep your account separate:
+2. **Signing in to GitHub.** It's Yeliza's laptop, so keep your account separate:
    - Easiest: install **GitHub Desktop** (desktop.github.com), sign in with *your* account, and clone with it (File → Clone Repository → `TheMn/sonificARTE`). Sign out again at the end (GitHub Desktop → Settings → Accounts).
    - Or use Terminal with HTTPS. When `git push` asks for a password, paste a **personal access token** (GitHub → Settings → Developer settings → Personal access tokens), not your password. macOS saves the token in the keychain. Remove it at the end in **Keychain Access** (search "github.com").
 
@@ -46,7 +46,7 @@ Open Terminal.
    cd sonificARTE
    ```
 
-4. **Make your commits show your name, not Gaz's.** This applies to this repo only:
+4. **Make your commits show your name, not Yeliza's.** This applies to this repo only:
    ```bash
    git config user.name "Amirhossein Mahdinejad"
    ```
@@ -66,11 +66,24 @@ Open Terminal.
    ```
    The last command should end with `OK`.
 
-**There are two Pythons on this Mac.** TouchDesigner has its own Python 3.11 built in, which runs `zone_tracker.py` inside the Script TOP. The `.venv` above only runs the tests and the calibration tool. MediaPipe for TouchDesigner is already installed in `~/td_python_libs` on Gaz's Mac (the script adds that folder to its import path), so you don't need to install anything there.
+6. **MediaPipe and OpenCV for TouchDesigner.** The script adds `~/td_python_libs` to TouchDesigner's import path. That folder exists on Gaz's Mac, but probably not on Yeliza's, so install it once:
+   1. In TouchDesigner, open the Textport (**Dialogs → Textport and DATs**) and check the version with `import sys; print(sys.version)`. TouchDesigner 2025 uses 3.11.
+   2. If `python3.11 --version` doesn't work in Terminal, install Python 3.11 from python.org (macOS installer).
+   3. Install the packages into that folder:
+      ```bash
+      python3.11 -m pip install --target ~/td_python_libs mediapipe opencv-python
+      ```
+   4. Restart TouchDesigner and test in the Textport:
+      ```python
+      import sys, os; sys.path.append(os.path.expanduser('~/td_python_libs')); import cv2, mediapipe; print(cv2.__version__, mediapipe.__version__)
+      ```
+   If `import cv2` fails with a numpy error, ask Gaz how they installed it on their Mac (it works there) and do the same.
+
+**There are two Pythons on this Mac.** TouchDesigner has its own Python 3.11 built in, which runs `zone_tracker.py` inside the Script TOP, using the packages from step 6. The `.venv` from step 5 only runs the tests and the calibration tool.
 
 ## 3. TouchDesigner in 10 minutes
 
-- **A project is a `.toe` file.** Open ours from the clone: `open td/sonificarte.toe`, or double-click it in Finder. Open it from the clone and not from Gaz's Desktop: the script loads `zones_config.json` and the model from the folder of the open `.toe`.
+- **A project is a `.toe` file.** Open ours from the clone: `open td/sonificarte.toe`, or double-click it in Finder. Open it from the clone and not from a copy elsewhere: the script loads `zones_config.json` and the model from the folder of the open `.toe`.
 - **The network editor** is the big area with boxes. Each box is an **operator** (OP), and wires carry data from left to right. Scroll or pinch to zoom, two-finger drag to pan, and press **H** to fit the whole network in view.
 - **Operator families**, by colour and type:
   - **TOP**: images and video (camera, Script TOP, compositing);
@@ -98,11 +111,11 @@ On the 30 Nov screenshot the camera came in through **ndiin1**, an NDI In TOP (a
 
 The zones in the 30 Nov screenshot were drawn by a different script from the repo's `zone_tracker.py`: filled sectors, white lines, "R1–R3" and "C (0,0)" labels. That script, and any calibration numbers in it, probably live **inside the `.toe`**. Do this once:
 
-1. **Find Gaz's newest project file.** Ask Gaz, or search:
+1. **Get Gaz's newest project file.** It's on Gaz's Mac, not Yeliza's. Ask Gaz to save it and send it (AirDrop or WhatsApp). On Gaz's Mac it can be found with:
    ```bash
    mdfind -name sonificarte | grep "\.toe$"
    ```
-   Compare the dates in Finder (right-click → Get Info). **Copy** the newest one (don't move it, Gaz keeps theirs) to `td/sonificarte.toe` in the clone, replacing the one there.
+   Put the received file in the clone as `td/sonificarte.toe`, replacing the one there.
 2. Open `td/sonificarte.toe` from the clone.
 3. **Save the script that's inside the `.toe` to a file**, so it can be compared. In the Textport, type the following line, using the actual path of the callbacks DAT (shown at the top of the network editor, e.g. `/project1`):
    ```python
@@ -162,7 +175,7 @@ Then open a pull request on github.com/TheMn/sonificARTE and merge it into `main
 
 - Check `git status` before committing. The only `.toe` should be `td/sonificarte.toe`, and there should be no `Backup/` folder, no `calibration_frame.png` and no `.venv`.
 - If Gaz changes the project on their own, ask them to send the newest `.toe`. Then copy it over `td/sonificarte.toe` and commit.
-- At the end of the day: sign out of GitHub (part 2) if you used your account on Gaz's laptop.
+- At the end of the day: sign out of GitHub (part 2) if you used your account on Yeliza's laptop.
 
 ## 7. Working with Claude Code on the Mac
 

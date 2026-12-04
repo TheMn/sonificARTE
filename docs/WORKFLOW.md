@@ -3,6 +3,8 @@
 **Amir: Software.** Tracking, floor zones, calibration and the data contract.
 **Gaz: TouchDesigner.** The TD network, camera, music layers, painting, projection and the final preview.
 
+The rest of the team: **Daria** (music), **Aiko** (digital art and painting visuals), **Yeliza** (hardware: the MacBook, cameras, projector, speakers), **Laura** (documentation) and **Mahshid** (testing). See the [README](../README.md#team).
+
 Amir's code runs **inside** Gaz's TouchDesigner project as a Script TOP, so there is only one program at the show. Amir never edits the `.toe` file, and Gaz never edits the Python code. They exchange files through this GitHub repo.
 
 ## 1. Who owns what
@@ -164,7 +166,7 @@ If the camera moves, only steps 3–5 need repeating. The tape and the measureme
 
 ## 7. Walk-test checklist
 
-Watch the `zone_data` table while people walk through the zones:
+Mahshid runs this test in the room and reports problems as GitHub issues, with a screenshot of the overlay and the `zone_data` table. Watch the `zone_data` table while people walk through the zones:
 
 - [ ] `calibrated` = 1, and the yellow lines lie on the tape.
 - [ ] One person in each sector turns on the right `zone{i}_on` (sector 1 = visitor's far left).

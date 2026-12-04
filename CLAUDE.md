@@ -1,10 +1,10 @@
 # CLAUDE.md
 
-Guide for Claude Code sessions working in this repo. Read `README.md` for the project overview, `docs/WORKFLOW.md` for the team process and the data contract, and `docs/MAC_GUIDE.md` for working on Gaz's Mac with TouchDesigner.
+Guide for Claude Code sessions working in this repo. Read `README.md` for the project overview, `docs/WORKFLOW.md` for the team process and the data contract, and `docs/MAC_GUIDE.md` for working on Yeliza's MacBook with TouchDesigner.
 
 ## The project in short
 
-sonificARTE is an interactive installation around Matisse's *Dance*, made by Amir (software) and Gaz / Gazret (TouchDesigner) for the Arte Attiva event. A camera above the projected painting watches a fan-shaped floor area with 4 taped sectors. Each occupied sector fades in one layer of the team's farandole-inspired music, louder the closer the visitor stands to the painting. When all 4 sectors are occupied, the circle is complete: the music cross-fades into the full "victory" track and the painting turns from the pale 1909 version to the vivid 1910 version.
+sonificARTE is an interactive installation around Matisse's *Dance*, made for the Arte Attiva event by Amir (software), Gaz / Gazret (TouchDesigner), Daria (music), Aiko (digital art), Yeliza (hardware, including the MacBook that runs TouchDesigner), Laura (documentation) and Mahshid (testing). The team table is in the README. A camera above the projected painting watches a fan-shaped floor area with 4 taped sectors. Each occupied sector fades in one layer of the team's farandole-inspired music, louder the closer the visitor stands to the painting. When all 4 sectors are occupied, the circle is complete: the music cross-fades into the full "victory" track and the painting turns from the pale 1909 version to the vivid 1910 version.
 
 The original proposal is `docs/reference/CWT_Project_Document.pdf`. The 30 Nov classroom calibration is `docs/images/calibration-2026-11-30.jpg`.
 
@@ -42,7 +42,7 @@ The tests need only numpy and opencv. MediaPipe is imported lazily inside the To
 - Floor coordinates are in metres. The origin is the apex in front of the painting, +x is the visitor's right, +y goes into the room. Sector 1 is the visitor's far left.
 - `td/zones_config.json` has no `image_points` yet: the floor has not been calibrated with the repo tool. The `zones_config.json` Gaz has (checked 4 Dec) is the same uncalibrated default. The overlay in the 30 Nov screenshot came from a different, modified script that is probably inside the `.toe`. Reconcile that script with `td/scripts/zone_tracker.py` before trusting either one (see `docs/MAC_GUIDE.md`, part 4).
 - Large media: `.wav/.aif/.flac/.mov/.mp4` go through Git LFS (`.gitattributes`). MP3s are committed normally.
-- Docs are written in plain English. Gaz and Amir are the names to use. Use "they" for people.
+- Docs are written in plain English. Use the team's names as in the README (Gaz, not Gazret, in running text). Use "they" for people.
 
 ## Git
 
@@ -53,7 +53,7 @@ The tests need only numpy and opencv. MediaPipe is imported lazily inside the To
 
 These are tracked in the README's "Next" list and `docs/WORKFLOW.md` §6:
 - reconciling the script inside the `.toe` with `td/scripts/zone_tracker.py`, and calibrating with the repo tool;
-- which `.toe` is newest: the repo copy (12 KB, from `sonificarte.10.toe`) or the 13.7 KB `sonificarte.toe` sent over WhatsApp on 4 Dec. Use the newest file on Gaz's Mac;
+- which `.toe` is newest: the repo copy (12 KB, from `sonificarte.10.toe`) or the 13.7 KB `sonificarte.toe` sent over WhatsApp on 4 Dec. Gaz has the newest file on their Mac;
 - the audio re-export (equal lengths, person2 clipping);
 - the TouchDesigner audio and painting wiring;
 - the painting images;

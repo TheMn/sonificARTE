@@ -8,12 +8,12 @@ Open `sonificarte.toe` from this folder. TouchDesigner's `project.folder` is thi
 | `scripts/zone_tracker.py` | Amir | Script TOP callbacks: tracking and floor zones, writes the `zone_data` table |
 | `zones_config.json` | Amir | Calibration and zone sizes. TouchDesigner reloads it within a second of a change. |
 | `pose_landmarker_lite.task` | | MediaPipe pose model (lite) |
-| `audio/` | Gaz | The composed music (below) |
-| `images/` | Gaz | Painting versions (to add) |
+| `audio/` | Daria | The composed music (below) |
+| `images/` | Aiko | Painting versions (to add) |
 
 ## Music: `audio/`
 
-Composed by the team. All files are MP3, 320 kbps, 48 kHz, stereo.
+Composed by Daria. All files are MP3, 320 kbps, 48 kHz, stereo.
 
 | File | Plays when | Driven by | Length |
 |---|---|---|---|
@@ -33,7 +33,7 @@ Sector 1 is the visitor's far left and sector 4 the far right, for someone facin
 
 The victory file is a separate track, not a mix of the four layers. Playing all four layers at full volume does not reproduce it.
 
-**Things to fix in the audio** (found by analysing the files on 4 Dec):
+**Things to fix in the audio**, for Daria (found by analysing the files on 4 Dec):
 - **The files have different lengths:** 274.7 s to 279.9 s of audio, with 0.3–3 s of silence at the end. Looped separately, they will drift apart a little more on every loop, and the silent tails leave gaps. Export all five from the same project with the **same start point and the same length**, trimmed to whole bars, so they loop together.
 - **`sonificarte_person2.mp3` is clipped.** About 9 % of its samples are at full scale, and it is about 15 dB louder than the other layers, so it will distort and drown the others. Re-export it at a level similar to the others.
 - Larger re-exports in `.wav`/`.aif` are stored with Git LFS (see `.gitattributes`). Run `git lfs install` once on each machine before adding them.

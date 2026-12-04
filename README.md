@@ -35,7 +35,7 @@ camera ──► TouchDesigner ─┬─► Script TOP: td/scripts/zone_tracker.
 |---|---|
 | Camera | Mounted above the painting, angled down at the floor. **Visitors' feet must be visible**, because the tracking uses the feet. In the demo it came in through an NDI In TOP. |
 | Coloured tape | 4 sectors, the rings and 4 calibration crosses (M1–M4) on the floor |
-| PC | Runs TouchDesigner 2025 with MediaPipe installed (see below) |
+| PC | Yeliza's MacBook, running TouchDesigner 2025 with MediaPipe installed (see below) |
 | Projector | Shows the painting |
 | 2 speakers | Play the music layers, one on each side of the screen |
 
@@ -109,20 +109,25 @@ The full calibration procedure, the `zone_data` channels and the team workflow a
 | Dec 4 | Music delivered: 4 layers + the victory track |
 
 **Next:**
-1. **Sync the TouchDesigner project with the repo** on Gaz's Mac ([docs/MAC_GUIDE.md](docs/MAC_GUIDE.md), part 4). The overlay in the 30 Nov screenshot was not drawn by this repo's `zone_tracker.py`, so the `.toe` probably contains a modified script with its own calibration. Check it, then link the Script TOP to `scripts/zone_tracker.py`.
+1. **Sync the TouchDesigner project with the repo** on Yeliza's MacBook ([docs/MAC_GUIDE.md](docs/MAC_GUIDE.md), part 4). The overlay in the 30 Nov screenshot was not drawn by this repo's `zone_tracker.py`, so the `.toe` probably contains a modified script with its own calibration. Check it, then link the Script TOP to `scripts/zone_tracker.py`.
 2. **Calibrate with the repo tool.** `td/zones_config.json` has the measured marker positions but no `image_points` yet, so it shows "NOT CALIBRATED" until then.
-3. Re-export the music: all five files with the same length, and `person2` without clipping (details in [td/README.md](td/README.md#music-audio)).
+3. Re-export the music (Daria): all five files with the same length, and `person2` without clipping (details in [td/README.md](td/README.md#music-audio)).
 4. Wire the music in TouchDesigner: `zone{1..4}_vol` → layer volumes, `complete_fade` → victory track.
-5. Add the pale and vivid painting images and drive the cross-fade with `complete_fade`.
-6. Walk-test with 1–4 people (the checklist is in [docs/WORKFLOW.md](docs/WORKFLOW.md#7-walk-test-checklist)).
+5. Add the pale and vivid painting images (Aiko) and drive the cross-fade with `complete_fade`.
+6. Walk-test with 1–4 people (Mahshid). The checklist is in [docs/WORKFLOW.md](docs/WORKFLOW.md#7-walk-test-checklist).
 7. Clear the camera view of the blue table and the blue light.
 
 ## Team
 
-| | Role |
-|---|---|
-| **Amir** (Amirhossein Mahdinejad) | Software: tracking, floor zones, calibration, data contract |
-| **Gaz** (Gazret) | TouchDesigner: network, camera, music, painting, projection, final preview |
+| | Role | In this repo |
+|---|---|---|
+| **Amir** (Amirhossein Mahdinejad) | Software: tracking, floor zones, calibration, data contract | `td/scripts/`, `td/zones_config.json`, `tools/`, `tests/`, docs |
+| **Gaz** (Gazret) | TouchDesigner: network, camera input, audio and painting wiring, projection, final preview | `td/sonificarte.toe` |
+| **Daria** | Musician: composes and exports the music layers and the victory track | `td/audio/` |
+| **Aiko** | Digital artist: the visuals, including the pale and vivid painting versions | `td/images/` |
+| **Yeliza** | Hardware: the MacBook running TouchDesigner, and the cameras, projector and speakers arranged with the organisers | [Setup in the room](#setup-in-the-room) |
+| **Laura** | Documentation: the project document and the record of the work | `docs/` |
+| **Mahshid** | Testing: walk tests in the room, reporting what breaks | [walk-test checklist](docs/WORKFLOW.md#7-walk-test-checklist), GitHub issues |
 
 ## License
 
