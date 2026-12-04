@@ -285,7 +285,7 @@ Either way, `res1` must show the camera picture: the tracker reads `res1`.
    op('script1').cook(force=True)
    ```
    Keep the 4 spaces at the start of the line. If there's also a line for `web_view`, leave it.
-5. Close the window. In the network, delete the old tracker: click `script_camera` and press the **Delete** key. Do the same for `script_camera_callbacks` and `area_corners`. If `web_view` shows an error after this, ignore it for now: it's the projector drawing, not needed for the sound.
+5. Close the window. In the network, delete the old tracker: click `script_camera` and press the **Delete** key. Do the same for `script_camera_callbacks` and `area_corners`. If `web_view` (the projector drawing) shows errors, step 5.3 fixes them.
 6. Click `script1`. In its parameters, on the **Script** page, press **Setup Parameters**. A new **sonificARTE** page appears with buttons: *Capture empty floor*, *Save camera frame*, *Reset lanes*.
 7. Check that it runs. In the Textport tab:
    ```python
@@ -293,7 +293,21 @@ Either way, `res1` must show the camera picture: the tracker reads `res1`.
    ```
    You should see `vol1` … `vol4`, `victory`, `count`, `p1lane` …, `changed`, `calibrated` and `background`. `calibrated` and `background` are 0 until part 6.
 
-### 5.3 A debug view
+### 5.3 The projector view: `web_view`
+
+The `web_view` code in the old `.toe` reads `script_camera`, which you just deleted. The repo's version, `td/scripts/web_view.py`, reads `script1` and the same `zones_config.json` as the tracker.
+
+1. In the Terminal:
+   ```bash
+   pbcopy < td/scripts/web_view.py
+   ```
+2. In **Dialogs → Textport and DATs**, open the **`web_view_callbacks`** tab, click inside, press **Cmd + A**, then **Cmd + V**.
+3. Click `web_view` in the network. If its **Callbacks DAT** field is empty, type `web_view_callbacks` and press Enter.
+4. The `web_view` box shows the fan: 4 lanes in faint colours. When someone stands in a lane, their cell lights up with a dot at their feet; on VICTORY the inner ring flashes gold.
+
+Lane 1 is drawn on the left of the picture. For visitors facing the screen that's their left, while lane 1 is on their right on the floor. To flip the picture like a mirror, set `"mirror": true` under `web_view` in `td/zones_config.json`. Try both in the walk test.
+
+### 5.4 A debug view
 
 This shows what the tracker sees: the camera in grey, changes in red, the fan in yellow, and a dot on each person's feet.
 1. **Tab → TOP → Script**, and place it. Double-click its name and rename it `debug_view`.
@@ -305,7 +319,7 @@ This shows what the tracker sees: the camera in grey, changes in red, the fan in
    ```
 3. To see it bigger: right-click `debug_view` → **View…**.
 
-### 5.4 Sound for testing
+### 5.5 Sound for testing
 
 Until the normalised WAVs are in the repo, use the MP3s. Click each `audiofilein` and set **File**:
 
@@ -319,7 +333,7 @@ Until the normalised WAVs are in the repo, use the MP3s. Click each `audiofilein
 
 The red error marks go away. Their *Volume* is already `op('lag1')['vol1']` and so on, so they stay silent until someone stands in a lane. (`person2` is clipped and louder; that's a known issue for Daria.)
 
-### 5.5 Save and push
+### 5.6 Save and push
 
 **File → Save As…** → `td/sonificarte.toe` (replace it). Then:
 

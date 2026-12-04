@@ -6,6 +6,8 @@ Open `sonificarte.toe` from this folder. TouchDesigner's `project.folder` is thi
 |---|---|---|
 | `sonificarte.toe` | Gaz | The TouchDesigner project. It is binary, so only Gaz edits it. |
 | `scripts/floor_tracker.py` | Amir | Empty-floor tracker for `script1` (the repo's version of Gaz's v4): writes `vol1..vol4`, `victory` and the other channels `lag1` reads. See [docs/TD_NETWORK.md](../docs/TD_NETWORK.md). |
+| `scripts/web_view.py` | Amir | The projector view of the fan (Script TOP `web_view`), reading `script1`. |
+| `scripts/from_toe/` | Gaz | Code exported from the `.toe`, kept as a reference. |
 | `scripts/zone_tracker.py` | Amir | The repo's MediaPipe tracker (Script TOP), writes the `zone_data` table. Gaz's own tracker is still inside the `.toe` (see [docs/TD_NETWORK.md](../docs/TD_NETWORK.md)). |
 | `zones_config.json` | Amir | Floor layout, calibration and tracker settings. TouchDesigner reloads it within a second of a change. |
 | `background_floor.npy` | | The captured empty floor, made in the room. Not in git. |

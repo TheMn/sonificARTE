@@ -89,6 +89,9 @@ DEFAULT_CONFIG = {
     "victory": {
         "rule": "inner_ring",           # "inner_ring" (Gaz's v4) or "any_ring"
     },
+    "web_view": {
+        "mirror": False,                # True = flip the projector view left-right, like a mirror for the visitors
+    },
     "background": {                     # pixel counts are for the 320 x 180 image from res1
         "diff_threshold": 0.12,         # raise (0.18) if the empty floor shows changes, lower (0.08) if people are missed
         "normalize_brightness": True,   # cancels changes in overall light, e.g. the painting changing colour
@@ -601,6 +604,11 @@ def save_frame():
     path = _project_path(CALIBRATION_FRAME_FILE)
     op(FRAME_TOP).save(path)                                 # noqa: F821
     print('sonificARTE: saved', path)
+
+
+def current_config():
+    """The config this tracker is using now (web_view.py reads the fan shape from it)."""
+    return _cfg if _cfg is not None else merge_config(DEFAULT_CONFIG, {})
 
 
 def debug_image():

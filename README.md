@@ -47,6 +47,7 @@ sonificARTE/
 ├── td/                          ← the TouchDesigner project folder: open td/sonificarte.toe
 │   ├── sonificarte.toe          Gaz's project (binary, one canonical copy)
 │   ├── scripts/floor_tracker.py empty-floor tracker for script1 (Script CHOP): camera → lanes → vol1..vol4
+│   ├── scripts/web_view.py      projector view of the fan, people and VICTORY (Script TOP)
 │   ├── scripts/zone_tracker.py  MediaPipe tracker (Script TOP): camera → people → zones → zone_data
 │   ├── zones_config.json        floor layout, calibration and settings for both repo trackers
 │   ├── pose_landmarker_lite.task  MediaPipe pose model

@@ -15,7 +15,7 @@ audiofilein1..5 (Audio File In CHOP) ── person1.wav … person4.wav, victory
   │   Play On, Play Mode Sequential, Repeat On (= loop), Fade In/Out On
   │   Volume (expression): op('lag1')['vol1'] … op('lag1')['vol4'], op('lag1')['victory']
   └► math1 (Math CHOP: Combine CHOPs = Add, Multiply = 0.5) ► audiodevout1 (Audio Device Out CHOP)
-web_view (Script TOP, web_view_callbacks = web_view_script_top.py) ── live fan drawing for the projector:
+web_view (Script TOP, web_view_callbacks = web_view_script_top.py; repo version: td/scripts/web_view.py) ── live fan drawing for the projector:
   │   lanes in 4 colours, a dot per person, the occupied cell lit, the inner ring flashing gold on VICTORY
   └► window1 (Window COMP: Operator = web_view, Monitor = projector, Borders Off)
 execute1 (Execute DAT, Frame Start On) ── onFrameStart: op('script1').cook(force=True); op('web_view').cook(force=True)

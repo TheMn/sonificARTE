@@ -37,11 +37,12 @@ Don't rename either set of channels. Gaz's audio, the `web_view` network and the
 - `td/`: the TouchDesigner project folder. `project.folder` points here, so `sonificarte.toe`, `zones_config.json` and `pose_landmarker_lite.task` stay together.
   - `td/scripts/zone_tracker.py`: pure logic at the top (`FloorMap`, `classify`, `volume_for`, `foot_point`, `ZoneState`, the drawing helpers), and the TouchDesigner side at the bottom (`onCook`, `onSetupParameters`, `onPulse`).
   - `td/scripts/floor_tracker.py`: the same layout (pure logic on top: `homography`, `FloorGeometry`, `change_mask`, `foot_edges`, `foot_blobs`, `detect_lanes`, `LaneState`, `output_channels`; TouchDesigner side at the bottom). numpy only.
+  - `td/scripts/web_view.py`: the projector view (Script TOP `web_view`). It reads the fan shape from `floor_tracker.current_config()` and positions from `script1`. Gaz's original is in `td/scripts/from_toe/web_view_callbacks.py`.
   - `td/zones_config.json`: settings for both repo trackers (`background` and `victory` are for `floor_tracker.py`; `record_point()` writes `calibration.recorded` and `image_points`). It is merged over `DEFAULT_CONFIG`. Its floor layout matches Gaz's: tile units, sectors −60..60° in 30° steps, rings `[0, 1.3, 2.7, 4.0]`, markers (±2, 1) and (±2, 3), ring volumes 1.0 / 0.6 / 0.3. `image_points` is still empty (not calibrated).
   - `td/audio/`: the original MP3s from Daria. Gaz's network uses loudness-matched WAVs, not yet in the repo (they go through Git LFS).
   - `td/scripts/from_toe/` (once exported): Gaz's DAT code. Clean it up into proper files in `td/scripts/`.
 - `tools/calibrate_zones.py`: offline calibration for the repo tracker.
-- `tests/test_zone_tracker.py`, `tests/test_floor_tracker.py`: unittest suites, with fake cameras and mocked TouchDesigner callbacks.
+- `tests/test_zone_tracker.py`, `tests/test_floor_tracker.py`, `tests/test_web_view.py`: unittest suites, with fake cameras and mocked TouchDesigner callbacks.
 
 ## Commands
 

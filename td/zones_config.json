@@ -60,6 +60,9 @@
   "victory": {
     "rule": "inner_ring"
   },
+  "web_view": {
+    "mirror": false
+  },
   "background": {
     "diff_threshold": 0.12,
     "normalize_brightness": true,
