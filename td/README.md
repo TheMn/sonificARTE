@@ -45,7 +45,7 @@ The victory file is a separate track, not a mix of the four layers. Playing all 
 
 ## Painting: `images/`
 
-The two versions of Matisse's *Dance*, both letterboxed to 1920×1080 with the painting at the same place and size (1620×1080), so they cross-fade cleanly:
+The two versions of Matisse's *Dance*, both letterboxed to 1280×720 with the painting at the same place and size (1080×720). 1280 is the largest size the free Non-Commercial licence allows, so they cross-fade cleanly:
 - `images/dance_pale.jpg`: the first version (*Dance (I)*, 1909), shown while the circle is incomplete.
 - `images/dance_vivid.jpg`: the final, saturated red version (*Dance*, 1910).
 
