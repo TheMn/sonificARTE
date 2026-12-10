@@ -45,11 +45,17 @@ The victory file is a separate track, not a mix of the four layers. Playing all 
 
 ## Painting: `images/`
 
-The two versions of Matisse's *Dance*:
+The two versions of Matisse's *Dance*, both letterboxed to 1920×1080 with the painting at the same place and size (1620×1080), so they cross-fade cleanly:
 - `images/dance_pale.jpg`: the first version (*Dance (I)*, 1909), shown while the circle is incomplete.
 - `images/dance_vivid.jpg`: the final, saturated red version (*Dance*, 1910).
 
-Cross-fade between them with `complete_fade` (0 = pale, 1 = vivid), e.g. with a **Cross TOP** whose *Cross* parameter is `op('zone_chop')['complete_fade']`, where `zone_chop` stands for the DAT to CHOP that reads `zone_data`.
+`scripts/setup_painting.py` builds the cross-fade. Run it once from the Textport:
+
+```python
+exec(open(project.folder + '/scripts/setup_painting.py').read())
+```
+
+It makes `victory_raw` (1 while all 4 lanes are in their inner ring, from `filter1`) → `victory` (Lag CHOP: 1.5 s in, 3 s out), and `painting_pale` + `painting_vivid` → `painting` (Cross TOP, Cross = `victory`). It also points `audiofilein5` (the victory track) and `window1` (the projector) at them.
 
 ## Saving
 
