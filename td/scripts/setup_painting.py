@@ -13,7 +13,7 @@ It builds in /project1, next to filter1 (the 4 s filter after foyer_tracker):
     painting_pale, painting_vivid (Movie File In TOPs: images/dance_pale.jpg, dance_vivid.jpg)
       -> painting (Cross TOP)    Cross = victory: 0 = pale (1909), 1 = vivid (1910)
 
-and points audiofilein5 (the victory track) and window1 (the projector window) at them.
+and points audiofilein5 (the victory track) and window1 (the projector window, made if missing) at them.
 Running it again reuses the nodes and resets their settings.
 
 The inner ring gives s{i} = 1.0 in foyer_tracker (plateau mode), so after filter1 a
@@ -75,11 +75,8 @@ def setup_painting():
     if track is not None:
         track.par.volume.expr = "op('victory')['victory']"
 
-    window = p.op('window1')
-    if window is not None:
-        _set(window, winop=cross.path)
-    else:
-        print('sonificARTE: no window1; make a Window COMP with Operator = painting')
+    window = p.op('window1') or _node(p, windowCOMP, 'window1', x + 450, y - 350)   # noqa: F821
+    _set(window, winop=cross.path, borders=False)
 
     print('sonificARTE: painting set up. victory =', lag['victory'].eval() if lag.numChans else 'n/a',
           '| painting errors:', repr(cross.errors() or 'none'))
