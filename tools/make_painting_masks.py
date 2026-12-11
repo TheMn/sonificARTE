@@ -5,7 +5,7 @@ sonificARTE - masks for the person-by-person painting reveal
 Each of the four dancers that the visitors play has a soft mask: white where the
 dancer is (in the pale 1909 version and in the vivid 1910 version, so the region
 covers both poses), black elsewhere. In TouchDesigner, `painting` (a GLSL TOP made
-by td/scripts/setup_painting.py) shows
+by td/scripts/setup_show.py) shows
 
     weight = max(victory, mask1 * s0, mask2 * s1, mask3 * s2, mask4 * s3)
     colour = pale * (1 - weight) + vivid * weight
