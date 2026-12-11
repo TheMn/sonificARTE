@@ -135,8 +135,12 @@ def setup_painting():
         shader.text = fh.read()
 
     g = _node(p, glslTOP, 'painting', x + 250, y - 400)         # noqa: F821
-    for i, src in enumerate([pale, vivid] + masks):
-        g.inputConnectors[i].connect(src)
+    sources = [pale, vivid] + masks
+    if [n.name for n in g.inputs] != [n.name for n in sources]:
+        for c in list(g.inputConnectors):
+            c.disconnect()
+        for src in sources:                     # each connect takes the next free input
+            src.outputConnectors[0].connect(g)
     _set(g, pixeldat=shader.path)
     _uniform(g, 0, 'uLevels', ["op('filter1')['s%d']" % i for i in range(4)])
     _uniform(g, 1, 'uVictory', ["op('victory')['victory']", '0', '0', '0'])
@@ -150,6 +154,7 @@ def setup_painting():
     _set(window, winop=g.path, borders=False)
 
     print('sonificARTE: painting set up. victory =', lag['victory'].eval() if lag.numChans else 'n/a',
+          '| painting inputs:', [n.name for n in g.inputs],
           '| painting errors:', repr(g.errors() or 'none'),
           '| warnings:', repr(g.warnings() or 'none'))
 
