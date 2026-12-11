@@ -47,13 +47,13 @@ The victory file is a separate track, not a mix of the four layers. Playing all 
 The two versions of Matisse's *Dance*, both letterboxed to 1280×720 with the painting at the same place and size (1080×720). 1280 is the largest size the free Non-Commercial licence allows.
 - `images/dance_pale.jpg`: the first version (*Dance (I)*, 1909), shown while nobody plays.
 - `images/dance_vivid.jpg`: the final, saturated red version (*Dance*, 1910).
-- `images/masks/mask_person1..4.png`: one soft greyscale mask per dancer (white = that dancer, in both versions). Person 1 is the dancer on the left, person 4 the one on the right, as in the team's guide. The fifth dancer, at the front, belongs to VICTORY.
+- `images/masks/mask_person1..4.png`: one soft greyscale mask per dancer (white = that dancer, in both versions). TouchDesigner reads them packed into one image, `images/masks/masks.png` (each at half size: person 1 top-left, 2 top-right, 3 bottom-left, 4 bottom-right), because the GLSL TOP offers only 3 inputs on some builds. Person 1 is the dancer on the left, person 4 the one on the right, as in the team's guide. The fifth dancer, at the front, belongs to VICTORY.
 
 **Person by person:** each visitor turns their own dancer vivid, gradually as they walk in (fully vivid in the inner ring). When all four are in their inner rings, VICTORY turns the whole painting vivid, including the fifth dancer, the sky and the hill.
 
-`scripts/setup_show.py` builds it, together with the control panel (next section). The GLSL TOP `painting` runs `scripts/painting_reveal.frag` (copied into the `painting_shader` DAT), with the inputs `painting_pale`, `painting_vivid`, `mask_person1..4` in that order, and the uniforms `uLevels` = `control/out` `s0..s3` and `uVictory` = `control/out` `victory`. `window1` (the projector) shows `painting`.
+`scripts/setup_show.py` builds it, together with the control panel (next section). The GLSL TOP `painting` runs `scripts/painting_reveal.frag` (copied into the `painting_shader` DAT), with the inputs `painting_pale`, `painting_vivid`, `painting_masks` in that order, and the uniforms `uLevels` = `control/out` `s0..s3` and `uVictory` = `control/out` `victory`. `window1` (the projector) shows `painting`.
 
-To change a dancer's region, repaint its mask in any image editor (1280×720, greyscale), or edit the polygons in `tools/make_painting_masks.py` and run it. `--preview preview.jpg` writes the reveal in steps.
+To change a dancer's region, repaint its mask in any image editor (1280×720, greyscale), then repack them with `tools/make_painting_masks.py --pack-only`; or edit the polygons in `tools/make_painting_masks.py` and run it. `--preview preview.jpg` writes the reveal in steps.
 
 ## The control panel: `control`
 

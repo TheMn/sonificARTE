@@ -58,6 +58,17 @@ class RevealTest(unittest.TestCase):
             self.assertEqual(png.shape, (pm.HEIGHT, pm.WIDTH))
             self.assertLessEqual(int(np.abs(png.astype(int) - (mask * 255 + 0.5).astype(int)).max()), 1)
 
+    def test_atlas_round_trip_keeps_the_masks(self):
+        back = pm.unpack_atlas(pm.pack_atlas(self.masks))
+        for mask, again in zip(self.masks, back):
+            self.assertLess(float(np.abs(mask - again).max()), 0.05)
+
+    def test_committed_atlas_is_1280x720_and_matches(self):
+        png = cv2.imread(os.path.join(ROOT, 'td', 'images', 'masks', 'masks.png'), cv2.IMREAD_GRAYSCALE)
+        self.assertEqual(png.shape, (pm.HEIGHT, pm.WIDTH))
+        expected = (pm.pack_atlas(self.masks) * 255 + 0.5).astype(np.uint8)
+        self.assertLessEqual(int(np.abs(png.astype(int) - expected.astype(int)).max()), 1)
+
 
 if __name__ == '__main__':
     unittest.main()

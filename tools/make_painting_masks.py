@@ -15,9 +15,16 @@ of the painting (the fifth dancer at the front, the sky and the hill) turns vivi
 only at VICTORY.
 
 The masks are plain greyscale PNGs in td/images/masks/: Aiko (or anyone) can repaint
-them in any image editor, at 1280x720, white = this dancer. To make them again:
+them in any image editor, at 1280x720, white = this dancer. TouchDesigner reads them
+packed into one image, td/images/masks/masks.png (each at half size, person 1 top-left,
+2 top-right, 3 bottom-left, 4 bottom-right), because the GLSL TOP takes only 3 inputs
+on some builds. To make them all again from the polygons below:
 
     .venv/bin/python tools/make_painting_masks.py
+
+or, after repainting mask_person*.png by hand, only repack them:
+
+    .venv/bin/python tools/make_painting_masks.py --pack-only
 
 and, to see the reveal in steps (pale, person 1, persons 1-2, ..., victory):
 
@@ -58,6 +65,22 @@ def render_mask(polygon, width=WIDTH, height=HEIGHT, feather=FEATHER_PX):
     return np.clip(mask, 0.0, 1.0)
 
 
+def pack_atlas(masks):
+    """The four masks at half size in one 1280x720 greyscale image, for TouchDesigner:
+    person 1 top-left, 2 top-right, 3 bottom-left, 4 bottom-right (as the file is seen).
+    One image keeps the GLSL TOP at 3 inputs (some builds offer no more)."""
+    h, w = masks[0].shape
+    small = [cv2.resize(m, (w // 2, h // 2), interpolation=cv2.INTER_AREA) for m in masks]
+    return np.vstack([np.hstack(small[:2]), np.hstack(small[2:])])
+
+
+def unpack_atlas(atlas, width=WIDTH, height=HEIGHT):
+    """The four masks back at full size: what the shader samples."""
+    h, w = atlas.shape[0] // 2, atlas.shape[1] // 2
+    quads = [atlas[:h, :w], atlas[:h, w:], atlas[h:, :w], atlas[h:, w:]]
+    return [cv2.resize(q, (width, height), interpolation=cv2.INTER_LINEAR) for q in quads]
+
+
 def reveal_weight(masks, levels, victory):
     """How vivid each pixel is, 0..1: the same formula as the GLSL shader.
 
@@ -82,16 +105,25 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[1])
     parser.add_argument('--out', default=os.path.join(images, 'masks'))
     parser.add_argument('--preview', help='also write a contact sheet of the reveal steps')
+    parser.add_argument('--pack-only', action='store_true',
+                        help='only rebuild masks.png from the (repainted) mask_person*.png')
     args = parser.parse_args()
 
     os.makedirs(args.out, exist_ok=True)
     masks = []
     for person, polygon in sorted(MASK_POLYGONS.items()):
-        mask = render_mask(polygon)
-        masks.append(mask)
         path = os.path.join(args.out, 'mask_person%d.png' % person)
-        cv2.imwrite(path, (mask * 255 + 0.5).astype(np.uint8))
-        print('wrote', path)
+        if args.pack_only:
+            mask = cv2.imread(path, cv2.IMREAD_GRAYSCALE).astype(np.float32) / 255.0
+        else:
+            mask = render_mask(polygon)
+            cv2.imwrite(path, (mask * 255 + 0.5).astype(np.uint8))
+            print('wrote', path)
+        masks.append(mask)
+    atlas_path = os.path.join(args.out, 'masks.png')
+    cv2.imwrite(atlas_path, (pack_atlas(masks) * 255 + 0.5).astype(np.uint8))
+    print('wrote', atlas_path)
+    masks = unpack_atlas(cv2.imread(atlas_path, cv2.IMREAD_GRAYSCALE).astype(np.float32) / 255.0)
 
     if args.preview:
         pale = cv2.imread(os.path.join(images, 'dance_pale.jpg'))

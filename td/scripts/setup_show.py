@@ -40,7 +40,7 @@ WHO READS control/out
 THE PAINTING
 ------------
   painting_pale, painting_vivid (images/dance_pale.jpg, dance_vivid.jpg)
-  mask_person1..4 (images/masks/mask_person1..4.png)
+  painting_masks (images/masks/masks.png: the 4 dancer masks packed 2x2)
     -> painting (GLSL TOP, scripts/painting_reveal.frag copied into painting_shader)
 Each dancer turns vivid as their lane's level rises; VICTORY turns the rest vivid.
 
@@ -69,7 +69,7 @@ VICTORY_MODES = [('auto', 'Auto (all 4 in the inner ring)'), ('on', 'Force on'),
 
 PALE_FILE = 'images/dance_pale.jpg'
 VIVID_FILE = 'images/dance_vivid.jpg'
-MASK_FILE = 'images/masks/mask_person%d.png'
+MASK_FILE = 'images/masks/masks.png'      # 4 masks packed 2x2 (tools/make_painting_masks.py)
 SHADER_FILE = 'scripts/painting_reveal.frag'
 AUDIO = ['person1', 'person2', 'person3', 'person4', 'victory_all']   # audiofilein1..5
 OUT = "op('control/out')"
@@ -221,18 +221,20 @@ def build_control(p):
 
 
 def _wire(g, sources):
-    """Connect sources to g's inputs 0, 1, 2... (a GLSL TOP has a growing list of inputs)."""
+    """Connect sources to g's inputs 0, 1, 2, replacing what is there.
+
+    Some builds offer a GLSL TOP only 3 input slots, which is why the masks are one image."""
     names = [n.name for n in sources]
     if [n.name for n in g.inputs] == names:
         return True
-    for c in list(g.inputConnectors):
-        c.disconnect()
     for i, src in enumerate(sources):
         if i >= len(g.inputConnectors):
             g.cook(force=True)
         if i >= len(g.inputConnectors):
             break
         g.inputConnectors[i].connect(src)
+    for c in list(g.inputConnectors)[len(sources):]:
+        c.disconnect()
     if [n.name for n in g.inputs] == names:
         return True
     print('sonificARTE: wire painting by hand, in this order: %s (now: %s)'
@@ -245,12 +247,12 @@ def build_painting(p, x, y):
     vivid = _node(p, moviefileinTOP, 'painting_vivid', x, y - 150)      # noqa: F821
     _set(pale, file=PALE_FILE)
     _set(vivid, file=VIVID_FILE)
-    masks = []
-    for i in range(1, 5):
-        m = _node(p, moviefileinTOP, 'mask_person%d' % i, x, y - 150 - 150 * i)   # noqa: F821
-        _set(m, file=MASK_FILE % i)
-        masks.append(m)
+    masks = _node(p, moviefileinTOP, 'painting_masks', x, y - 300)     # noqa: F821
+    _set(masks, file=MASK_FILE)
 
+    for i in range(1, 5):                                       # one node per mask (11 Dec)
+        if p.op('mask_person%d' % i) is not None:
+            p.op('mask_person%d' % i).destroy()
     old = p.op('painting')
     if old is not None and old.type != 'glsl':                  # the plain cross-fade of 10 Dec
         old.destroy()
@@ -259,7 +261,7 @@ def build_painting(p, x, y):
         shader.text = fh.read()
 
     g = _node(p, glslTOP, 'painting', x + 250, y - 300)         # noqa: F821
-    _wire(g, [pale, vivid] + masks)
+    _wire(g, [pale, vivid, masks])
     _set(g, pixeldat=shader.path, format='rgba8fixed')
     _uniform(g, 0, 'uLevels', ["%s['s%d']" % (OUT, i) for i in range(4)])
     _uniform(g, 1, 'uVictory', ["%s['victory']" % OUT, '0', '0', '0'])
