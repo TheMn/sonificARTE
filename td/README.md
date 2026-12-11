@@ -13,49 +13,55 @@ Open `sonificarte.toe` from this folder. TouchDesigner's `project.folder` is thi
 | `background_floor.npy` | | The captured empty floor, made in the room. Not in git. |
 | `pose_landmarker_lite.task` | | MediaPipe pose model (lite) |
 | `audio/` | Daria | The composed music (below) |
-| `images/` | Aiko | Painting versions (to add) |
+| `components/foyer_tracker.tox` | (helper) | The person tracker used in the room: ONNX detector, draggable ROI per lane, outputs `presence`, `s0..s3` |
+| `images/` | Aiko | The two paintings and the four dancer masks |
 
 ## Music: `audio/`
 
-Composed by Daria. All files are MP3, 320 kbps, 48 kHz, stereo.
+Composed by Daria. The network plays the **WAVs** (48 kHz, 16-bit, stereo, re-exported on 11 Dec, stored with Git LFS); the MP3s are the older originals, kept as a fallback.
 
-| File | Plays when | Driven by | Length |
+| File | Plays when | Volume | Length |
 |---|---|---|---|
-| `sonificarte_person1.mp3` | someone stands in sector 1 | `zone1_vol` | 4:40 |
-| `sonificarte_person2.mp3` | someone stands in sector 2 | `zone2_vol` | 4:35 |
-| `sonificarte_person3.mp3` | someone stands in sector 3 | `zone3_vol` | 4:36 |
-| `sonificarte_person4.mp3` | someone stands in sector 4 | `zone4_vol` | 4:36 |
-| `sonificarte_victory_all.mp3` | the circle is complete (all 4 sectors) | `complete_fade` | 4:35 |
+| `sonificarte_person1.wav` | someone is in lane 1 (orange) | `op('filter1')['s0']` | 4:41 |
+| `sonificarte_person2.wav` | someone is in lane 2 | `op('filter1')['s1']` | 4:35 |
+| `sonificarte_person3.wav` | someone is in lane 3 | `op('filter1')['s2']` | 4:36 |
+| `sonificarte_person4.wav` | someone is in lane 4 (pink) | `op('filter1')['s3']` | 4:36 |
+| `sonificarte_victory_all.wav` | all 4 lanes in their inner ring | `op('victory')['victory']` | 4:35 |
 
-Sector (lane) 1 is on the left as seen from the screen, which is the visitor's right.
+To get the WAVs after cloning: `git lfs install` once per machine, then `git lfs pull`. Without them, Git leaves ~130-byte pointer files and `scripts/setup_painting.py` falls back to the MP3s.
 
-**How Gaz's network plays them** (details in [docs/TD_NETWORK.md](../docs/TD_NETWORK.md)):
-- One **Audio File In CHOP** per file (`audiofilein1..5`): Play On, Play Mode Sequential, Repeat On (= loop), Fade In/Out On. All five play all the time, and only their volumes change.
-- *Volume* is an expression: `op('lag1')['vol1']` … `op('lag1')['vol4']`, and `op('lag1')['victory']` for the victory track.
-- `math1` (Combine CHOPs = Add, Multiply = 0.5) → `audiodevout1`.
+**How the network plays them:**
+- One **Audio File In CHOP** per file (`audiofilein1..5`): Play On, Repeat On (= loop). All five play all the time, and only their volumes change.
+- `foyer_tracker` → `filter1` (Filter CHOP, 4 s) gives `s0..s3`: 1.0 in the inner ring, about 0.78, 0.45 and 0 further out.
 - If the tracks drift apart, select all five and pulse *Cue* together.
-- Gaz uses loudness-matched WAV copies (`person1.wav` … `victory_all.wav`) made by their Claude. Add them here through Git LFS, and set each *File* to a path relative to this folder, e.g. `audio/person1.wav`.
 
 The victory file is a separate track, not a mix of the four layers. Playing all four layers at full volume does not reproduce it.
 
-**Things to fix in the audio**, for Daria (found by analysing the files on 4 Dec):
-- **The files have different lengths:** 274.7 s to 279.9 s of audio, with 0.3–3 s of silence at the end. Looped separately, they will drift apart a little more on every loop, and the silent tails leave gaps. Export all five from the same project with the **same start point and the same length**, trimmed to whole bars, so they loop together.
-- **`sonificarte_person2.mp3` is clipped.** About 9 % of its samples are at full scale, and it is about 15 dB louder than the other layers, so it will distort and drown the others. Re-export it at a level similar to the others.
-- Larger re-exports in `.wav`/`.aif` are stored with Git LFS (see `.gitattributes`). Run `git lfs install` once on each machine before adding them.
+**Still to check in the audio**, for Daria (measured on the 11 Dec WAVs):
+- **Lengths still differ:** 274.6 s to 280.6 s. Looped separately, the layers drift apart a little more on every loop. Exporting all five with the same start and the same length, trimmed to whole bars, keeps them together.
+- **`person2` is no longer clipped** (peak 0.96), but it is still louder: RMS −12 dBFS against −22 to −28 dBFS for the others. If it drowns the other layers in the room, lower `audiofilein2`'s volume (for example `op('filter1')['s1'] * 0.4`) or re-export it.
 
 ## Painting: `images/`
 
-The two versions of Matisse's *Dance*, both letterboxed to 1280×720 with the painting at the same place and size (1080×720), so they cross-fade cleanly. 1280 is the largest size the free Non-Commercial licence allows.
-- `images/dance_pale.jpg`: the first version (*Dance (I)*, 1909), shown while the circle is incomplete.
+The two versions of Matisse's *Dance*, both letterboxed to 1280×720 with the painting at the same place and size (1080×720). 1280 is the largest size the free Non-Commercial licence allows.
+- `images/dance_pale.jpg`: the first version (*Dance (I)*, 1909), shown while nobody plays.
 - `images/dance_vivid.jpg`: the final, saturated red version (*Dance*, 1910).
+- `images/masks/mask_person1..4.png`: one soft greyscale mask per dancer (white = that dancer, in both versions). Person 1 is the dancer on the left, person 4 the one on the right, as in the team's guide. The fifth dancer, at the front, belongs to VICTORY.
 
-`scripts/setup_painting.py` builds the cross-fade. Run it once from the Textport:
+**Person by person:** each visitor turns their own dancer vivid, gradually as they walk in (fully vivid in the inner ring). When all four are in their inner rings, VICTORY turns the whole painting vivid, including the fifth dancer, the sky and the hill.
+
+`scripts/setup_painting.py` builds it. Run it from the Textport (again after any change; it reuses the nodes):
 
 ```python
 exec(open(project.folder + '/scripts/setup_painting.py').read())
 ```
 
-It makes `victory_raw` (1 while all 4 lanes are in their inner ring, from `filter1`) → `victory` (Lag CHOP: 1.5 s in, 3 s out), and `painting_pale` + `painting_vivid` → `painting` (Cross TOP, Cross = `victory`). It also points `audiofilein5` (the victory track) and `window1` (the projector) at them.
+It makes:
+- `victory_raw` (1 while all 4 lanes are in their inner ring, from `filter1`) → `victory` (Lag CHOP: 1.5 s in, 3 s out);
+- `painting_pale`, `painting_vivid`, `mask_person1..4` → `painting`, a GLSL TOP running `scripts/painting_reveal.frag` (copied into the `painting_shader` DAT) with the uniforms `uLevels` = `s0..s3` and `uVictory` = `victory`;
+- `audiofilein5` (the victory track) follows `victory`, `audiofilein1..5` play the WAVs, and `window1` (the projector) shows `painting`.
+
+To change a dancer's region, repaint its mask in any image editor (1280×720, greyscale), or edit the polygons in `tools/make_painting_masks.py` and run it. `--preview preview.jpg` writes the reveal in steps.
 
 ## Saving
 
