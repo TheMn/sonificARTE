@@ -1,12 +1,3 @@
-// sonificARTE - person-by-person painting reveal (pixel shader of the GLSL TOP `painting`)
-//
-// Inputs: 0 pale painting (1909), 1 vivid painting (1910), 2..5 masks of persons 1..4
-// (td/images/masks/, white = that dancer). Uniforms, set on the Vectors page by
-// td/scripts/setup_painting.py:
-//   uLevels  = filter1 s0, s1, s2, s3 (how close each visitor is to the screen, 0..1)
-//   uVictory = victory (x), 0..1
-// The same formula is in tools/make_painting_masks.py (reveal_weight), which is tested.
-
 uniform vec4 uLevels;
 uniform vec4 uVictory;
 
@@ -25,5 +16,5 @@ void main()
     w = max(w, texture(sTD2DInputs[4], uv).r * levels.z);
     w = max(w, texture(sTD2DInputs[5], uv).r * levels.w);
 
-    fragColor = TDOutputSwizzle(mix(pale, vivid, w));
+    fragColor = TDOutputSwizzle(vec4(mix(pale.rgb, vivid.rgb, w), 1.0));
 }

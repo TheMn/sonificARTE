@@ -14,6 +14,11 @@ It builds in /project1, next to filter1 (the 4 s filter after foyer_tracker):
     mask_person1..4 (Movie File In: images/masks/mask_person1..4.png)
       -> painting (GLSL TOP, shader scripts/painting_reveal.frag in painting_shader)
 
+The shader (kept free of comments: some GLSL compilers refuse unusual characters) takes
+inputs 0 pale, 1 vivid, 2..5 masks of persons 1..4, and the uniforms uLevels = filter1
+s0..s3 and uVictory.x = victory. It shows mix(pale, vivid, w) with
+w = max(victory, mask_i * s_i): the formula of tools/make_painting_masks.py reveal_weight.
+
 `painting` shows the pale 1909 version. Each dancer of the team's guide (person 1 left
 ... person 4 right) turns vivid as the visitor in lane i walks in (filter1 s0..s3:
 fully vivid in the inner ring), and the rest of the painting (the fifth dancer, sky and
@@ -141,7 +146,7 @@ def setup_painting():
             c.disconnect()
         for src in sources:                     # each connect takes the next free input
             src.outputConnectors[0].connect(g)
-    _set(g, pixeldat=shader.path)
+    _set(g, pixeldat=shader.path, format='rgba8fixed')
     _uniform(g, 0, 'uLevels', ["op('filter1')['s%d']" % i for i in range(4)])
     _uniform(g, 1, 'uVictory', ["op('victory')['victory']", '0', '0', '0'])
 
@@ -152,6 +157,11 @@ def setup_painting():
 
     window = p.op('window1') or _node(p, windowCOMP, 'window1', x + 500, y - 400)   # noqa: F821
     _set(window, winop=g.path, borders=False)
+
+    info = _node(p, infoDAT, 'painting_info', x + 500, y - 1000)   # noqa: F821
+    info.par.op = g.path
+    g.cook(force=True)
+    print('sonificARTE: shader compile log:\n' + info.text.strip())
 
     print('sonificARTE: painting set up. victory =', lag['victory'].eval() if lag.numChans else 'n/a',
           '| painting inputs:', [n.name for n in g.inputs],
