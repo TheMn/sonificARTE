@@ -1,4 +1,28 @@
-# What Gaz has built in TouchDesigner
+# The TouchDesigner network
+
+## Current network (since 10 Dec)
+
+```
+ndiin1 (NDI In TOP) ── OAK-D Pro over NDI from its host box (192.168.50.1; settings page on port 8080)
+  └► foyer_tracker (Container COMP, td/components/foyer_tracker.tox) ── person detector (ONNX, CPU),
+  │     one draggable area (ROI) per lane; output CHOP out_zones: presence, s0..s3
+  └► filter1 (Filter CHOP, Gaussian, 4 s)
+control (Base COMP, the control panel) ── reads filter1 s0..s3; per person Camera or Manual
+  │     (Away / Outer / Middle / Inner ring), Victory auto / on / off, master volume, buttons
+  │     inside: levels → smooth (Lag), victory_raw → victory (Lag) → out (s0..s3, victory)
+  ├► audiofilein1..4 volume = control/out s0..s3; audiofilein5 volume = control/out victory
+  │     (WAVs in td/audio, Git LFS) → audiodevout1 (volume = control's Master volume)
+  └► painting (GLSL TOP, scripts/painting_reveal.frag) ← painting_pale, painting_vivid, painting_masks
+        uLevels = s0..s3, uVictory = victory ► window1 (the projector)
+```
+
+`td/scripts/setup_show.py` builds `control`, the painting and the audio settings; see [td/README.md](../td/README.md#the-control-panel-control). The older trackers below are still in the `.toe` but switched off: `execute1` inactive, `script1`, `debug_view` and `web_view` bypassed.
+
+The rest of this page is the history: Gaz's network from late Nov – early Dec.
+
+---
+
+## What Gaz built in TouchDesigner (late Nov – early Dec)
 
 This summarises Gaz's sessions with Claude (late Nov – early Dec). The full chat, mostly in Russian, is in [reference/gaz-claude-chat.txt](reference/gaz-claude-chat.txt). Gaz built a **complete network of their own**: camera, tracking, audio and a projector view. It does **not** use the repo's `zone_tracker.py`. The script files Gaz's Claude made are not in the repo yet; they live inside Gaz's `.toe` and on Gaz's Mac. The `.toe` in the repo is an older save, with the colour-marker tracker. So the repo has its own version of v4, [`td/scripts/floor_tracker.py`](../td/scripts/floor_tracker.py) (below).
 

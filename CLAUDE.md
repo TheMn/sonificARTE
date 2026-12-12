@@ -14,35 +14,34 @@ Amir uses two laptops at once. On their own laptop, Claude sessions change code 
 
 sonificARTE is an interactive installation around Matisse's *Dance* for the Arte Attiva event. The team: Amir (software), Gaz / Gazret (TouchDesigner), Daria (music), Aiko (digital art), Yeliza (hardware, including the MacBook that runs TouchDesigner), Laura (documentation) and Mahshid (testing). The team table is in the README.
 
-An OAK-D Pro camera on top of the screen sends video over NDI to TouchDesigner and watches a taped, fan-shaped floor: 4 lanes (sectors) and 3 rings. Someone in lane *i* plays music layer `person{i}`, louder in rings nearer the screen (100 / 60 / 30 %). When all 4 lanes are filled, the circle is complete: the "victory" track plays and the painting turns from the pale 1909 version to the vivid 1910 version.
+An OAK-D Pro camera on top of the screen sends video over NDI (from its host box at `192.168.50.1`, settings page on port 8080) to TouchDesigner. The floor is a taped half circle: 4 lanes, arcs at 2 / 3 / 4 / 5 floor tiles. Someone in lane *i* plays music layer `person{i}`, louder nearer the screen, and turns their dancer in the painting from the pale 1909 version to the vivid 1910 version. When all 4 lanes are in their inner ring (VICTORY), the "victory" track plays and the whole painting turns vivid.
 
 Everything runs inside **TouchDesigner 2025** (Python 3.11). There is no web app: the browser demo from November was dropped.
 
 Sources: the proposal is `docs/reference/CWT_Project_Document.pdf`. Gaz's Claude chat, mostly in Russian, is `docs/reference/gaz-claude-chat.txt`, summarised in `docs/TD_NETWORK.md`.
 
-## Two trackers exist (the team hasn't chosen yet)
+## The network (since 10 Dec)
 
-1. **Background difference: Gaz's v4, and the repo's `td/scripts/floor_tracker.py`.** Gaz's v4 file isn't in the repo (the `.toe` in the repo is an older save), so `floor_tracker.py` is the repo's version of it, with the same commands and channels.
-   - It runs as the callbacks of `script1`, a Script CHOP that reads `res1` by name. It compares each frame with the empty floor, and the lane is the person.
-   - It outputs `vol1..vol4`, `victory`, `count`, `p{i}lane`, `p{i}ring`, `p{i}fx`, `p{i}fy` and `changed` (plus `calibrated` and `background`), which go to `lag1`. The `audiofilein1..5` volumes and `web_view` read those channels.
-   - It is the only approach wired end to end. Commands: `capture_background()`, `record_point(n, x, y)`, `debug_image()`.
-2. **The repo's `td/scripts/zone_tracker.py`** is a Script TOP that uses MediaPipe pose and the feet.
-   - It writes the `zone_data` table: `zone{i}_on`, `zone{i}_vol`, `zone{i}_ring`, `zone{i}_dist`, `zones_on`, `people`, `complete`, `complete_fade`, `calibrated`.
-   - It can feed `lag1` through DAT to CHOP → Rename CHOP. See `docs/TD_NETWORK.md`.
+`ndiin1` → `foyer_tracker` (a helper's Container COMP, `td/components/foyer_tracker.tox`, binary: ONNX person detector on the CPU, one draggable ROI per lane, output `out_zones`: `presence`, `s0..s3`) → `filter1` (Filter CHOP, 4 s) → `control`.
 
-Don't rename either set of channels. Gaz's audio, the `web_view` network and the docs depend on them. If one must change, update `docs/TD_NETWORK.md` / `docs/WORKFLOW.md` §3 in the same PR and say so in the PR description.
+- **`control`** (Base COMP, built by `td/scripts/setup_show.py`) is the one place to run the show: per person *Camera* or *Manual* (Away / Outer / Middle / Inner ring), *Victory* auto / on / off, master volume, resync, projector window. Its `out` CHOP (`s0..s3`, `victory`) drives `audiofilein1..5` and the painting. The expressions are tested in `tests/test_control_panel.py`.
+- **The painting** is a GLSL TOP `painting` (`td/scripts/painting_reveal.frag`) with exactly 3 inputs: `painting_pale`, `painting_vivid`, `painting_masks` (the 4 dancer masks packed 2×2 in `td/images/masks/masks.png`, because some builds give a GLSL TOP only 3 input slots). Masks come from `tools/make_painting_masks.py`.
+- The older trackers (`floor_tracker.py` in `script1` with `web_view`, and `zone_tracker.py`) are still in the repo and the `.toe`, switched off. Don't rename their channels while they are kept (`docs/TD_NETWORK.md` has the history).
+- Wiring from Python in TouchDesigner: for multi-input operators, `inputConnectors` may not grow past what exists; check with `print([n.name for n in op.inputs])` and prefer designs with few inputs. Setup scripts are run from the Textport with `exec(open(project.folder + '/scripts/<name>.py').read())`, must be safe to run again, and print what they did.
 
 ## Layout
 
-- `td/`: the TouchDesigner project folder. `project.folder` points here, so `sonificarte.toe`, `zones_config.json` and `pose_landmarker_lite.task` stay together.
+- `td/`: the TouchDesigner project folder. `project.folder` points here; paths in setup scripts and file parameters are relative to it.
+  - `td/scripts/setup_show.py`: builds `control`, the painting and the audio settings (pure expression builders at the top, TouchDesigner side below; importable by the tests). `td/scripts/setup_painting.py` is its old name and just runs it.
+  - `td/images/`: `dance_pale.jpg`, `dance_vivid.jpg` (1280×720, the Non-Commercial licence limit) and `masks/`.
   - `td/scripts/zone_tracker.py`: pure logic at the top (`FloorMap`, `classify`, `volume_for`, `foot_point`, `ZoneState`, the drawing helpers), and the TouchDesigner side at the bottom (`onCook`, `onSetupParameters`, `onPulse`).
   - `td/scripts/floor_tracker.py`: the same layout (pure logic on top: `homography`, `FloorGeometry`, `change_mask`, `foot_edges`, `foot_blobs`, `detect_lanes`, `LaneState`, `output_channels`; TouchDesigner side at the bottom). numpy only.
   - `td/scripts/web_view.py`: the projector view (Script TOP `web_view`). It reads the fan shape from `floor_tracker.current_config()` and positions from `script1`. Gaz's original is in `td/scripts/from_toe/web_view_callbacks.py`.
   - `td/zones_config.json`: settings for both repo trackers (`background` and `victory` are for `floor_tracker.py`; `record_point()` writes `calibration.recorded` and `image_points`). It is merged over `DEFAULT_CONFIG`. Its floor layout matches Gaz's: tile units, sectors −60..60° in 30° steps, rings `[0, 1.3, 2.7, 4.0]`, markers (±2, 1) and (±2, 3), ring volumes 1.0 / 0.6 / 0.3. `image_points` is still empty (not calibrated).
-  - `td/audio/`: the original MP3s from Daria. Gaz's network uses loudness-matched WAVs, not yet in the repo (they go through Git LFS).
+  - `td/audio/`: the WAVs the network plays (Git LFS, re-exported 11 Dec) and the older MP3s. LFS uploads may be blocked from cloud sessions; then Amir pushes WAVs from their laptop.
   - `td/scripts/from_toe/` (once exported): Gaz's DAT code. Clean it up into proper files in `td/scripts/`.
 - `tools/calibrate_zones.py`: offline calibration for the repo tracker.
-- `tests/test_zone_tracker.py`, `tests/test_floor_tracker.py`, `tests/test_web_view.py`: unittest suites, with fake cameras and mocked TouchDesigner callbacks.
+- `tests/`: unittest suites: `test_control_panel.py`, `test_painting_masks.py`, and the older trackers (`test_zone_tracker.py`, `test_floor_tracker.py`, `test_web_view.py`).
 
 ## Commands
 
@@ -60,7 +59,7 @@ The tests need only numpy and opencv. MediaPipe is imported lazily inside the To
 
 ## Rules
 
-- **Never edit `td/sonificarte.toe`.** It is binary and only Gaz changes it in TouchDesigner. Never commit numbered saves (`*.11.toe`) or `Backup/`.
+- **Never edit `td/sonificarte.toe`.** It is binary and only the team changes it in TouchDesigner (a teammate's save may be committed as it is when Amir asks). Never commit numbered saves (`*.11.toe`) or `Backup/`.
 - **Floor coordinates:** any unit, used consistently. The current layout uses floor tiles (1 unit = the distance between neighbouring white diamonds). The origin is the apex C in front of the screen. +x is right as seen from the screen (the visitor's left), +y goes into the room. **Lane/sector 1 is on the left as seen from the screen**, the same as Gaz's numbering.
 - Keep `zone_tracker.py`, `floor_tracker.py` and any script meant for TouchDesigner loadable by its Python 3.11. Don't add third-party imports beyond numpy, cv2 and mediapipe. TouchDesigner globals (`op`, `project`, `absTime`, `tableDAT`, `mod`) are used only in TouchDesigner-side functions.
 - New behaviour goes into pure, testable functions with a test. Tunable numbers go into config, not into the code.
@@ -75,9 +74,7 @@ The tests need only numpy and opencv. MediaPipe is imported lazily inside the To
 ## Open items
 
 These are tracked in the README's "Next" list:
-- put `floor_tracker.py` into `script1` on Yeliza's MacBook (MAC_GUIDE part 5); later, get Gaz's newest `.toe`, v4 file and WAVs and compare;
-- set up the room and calibrate;
-- walk test, including a painting change with nobody on the floor;
-- choose the tracker and the VICTORY rule (any ring vs inner ring);
-- the music re-export (equal lengths, person2 clipping);
-- the painting images and their cross-fade.
+- room test with the camera, speakers and projector (redraw the lane ROIs, walk test, VICTORY, empty floor);
+- an event machine with enough GPU memory;
+- music: `person2` still louder, lengths differ;
+- afterwards, remove the older trackers from the network and the repo.

@@ -1,5 +1,7 @@
 # Working on Yeliza's MacBook
 
+> **Since 10 Dec** the network uses `foyer_tracker` and the `control` panel, not `floor_tracker.py`. Parts 0–3 and 7 (the Mac, git, the daily routine) still apply. For starting the show, see [Running the show](../README.md#running-the-show) in the README; parts 5 and 6 describe the older tracker.
+
 Yeliza's MacBook runs TouchDesigner for the installation. This guide is for Amir: it starts from zero on a Mac and does everything from the **Terminal**, the way you'd work in WSL. Work through parts 0–3 once, in order. Parts 5 and 6 get the camera, the tracker and the floor working. After that, part 7 is the daily routine.
 
 ## 0. How the two laptops work together
