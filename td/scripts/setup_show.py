@@ -93,21 +93,37 @@ VICTORY_EXPR = ("(1 if parent().par.Victory.eval() == 'on' else 0 "
                 "> parent().par.Innerthreshold.eval()))")
 
 PULSE_CALLBACKS = '''# sonificARTE control panel: the pulse buttons (made by scripts/setup_show.py)
+# Each button catches its own errors and prints them, so a missing node never
+# leaves a script error on control.
+
+
+def _pulse(node, *names):
+    for name in names:
+        par = getattr(node.par, name, None)
+        if par is not None:
+            par.pulse()
+            return True
+    print('sonificARTE control: %s has none of %s' % (node.path, names))
+    return False
+
 
 def onPulse(par):
     c = par.owner
-    if par.name in ('Allcamera', 'Allmanual'):
-        for n in range(1, 5):
-            getattr(c.par, 'Source%d' % n).val = 'camera' if par.name == 'Allcamera' else 'manual'
-    elif par.name == 'Resync':
-        for n in range(1, 6):
-            track = op('/project1/audiofilein%d' % n)
-            if track is not None:
-                track.par.cuepulse.pulse()
-    elif par.name in ('Openwindow', 'Closewindow'):
-        w = op('/project1/window1')
-        if w is not None:
-            (w.par.winopen if par.name == 'Openwindow' else w.par.winclose).pulse()
+    try:
+        if par.name in ('Allcamera', 'Allmanual'):
+            for n in range(1, 5):
+                getattr(c.par, 'Source%d' % n).val = 'camera' if par.name == 'Allcamera' else 'manual'
+        elif par.name == 'Resync':
+            for n in range(1, 6):
+                track = op('/project1/audiofilein%d' % n)
+                if track is not None:
+                    _pulse(track, 'cuepulse', 'reset', 'resetpulse')
+        elif par.name in ('Openwindow', 'Closewindow'):
+            w = op('/project1/window1')
+            if w is not None:
+                _pulse(w, 'winopen' if par.name == 'Openwindow' else 'winclose')
+    except Exception as e:
+        print('sonificARTE control: %s failed: %r' % (par.name, e))
     return
 '''
 
